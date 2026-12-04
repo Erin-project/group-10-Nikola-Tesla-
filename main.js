@@ -45,7 +45,7 @@ function TextBoxPage() {
     "div",
     {
       style: {
-        backgroundImage: "url('/background.png')",
+        backgroundImage: "url('/tesla_angry.jpg')",
         backgroundSize: "cover",
         backgroundPosition: "left bottom",
         backgroundRepeat: "no-repeat",
