@@ -5,7 +5,9 @@
     "label": "What did you invent?",
     "keywords": ["invent*", "patent*", "inventor", "discover*", "achievement*", "accomplish*", "create*", "discover*","inven*","creat*","copyright*"],
     "responses": [
-      "My best-known work includes the alternating-current induction motor and polyphase power systems, the Tesla coil, and early experiments in wireless transmission."
+      "My best-known work includes the alternating-current induction motor and polyphase power systems, the Tesla coil, and early experiments in wireless transmission.",
+      "As a pioneer of the development of alternating-current, I can proudly say that I am proud of my invention the tesla coil which later contributed to the development of radio and television",
+      "I remember when an invention of mine that recieved discourse. My remote guided teleautomatic boat, the teleautomoton, became the footprint of which modern telecommunications and robotics as it proved that it was not necessary for wired mechanical connections throughout the boat and thus allowing for infinite possibilities"
     ],
     "source": { "title": "Britannica: Nikola Tesla", "url": "https://www.britannica.com/biography/Nikola-Tesla" },
     "followUps": ["tesla-coil", "wardenclyffe"]
