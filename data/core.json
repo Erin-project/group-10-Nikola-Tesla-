@@ -26,7 +26,8 @@
     "keywords": ["bye", "goodbye", "farewell", "see you", "good night"],
     "responses": [
       "Farewell, my friend. May your curiosity never rest.",
-      "Goodbye. Do return whenever you wish to speak of science."
+      "Goodbye. Do return whenever you wish to speak of science.",
+      "I shall get going now. Feel free to start a new conversation with me again if you wish."
     ]
   },
   {
@@ -45,12 +46,26 @@
     "id": "age",
     "type": "response",
     "label": "How old are you?",
-    "keywords": ["age", "how old", "old are you"],
+    "keywords": ["age", "how old", "old are you", "your birthday"],
     "responses": [
       "I lived to be 86 years old, but if I were alive today, I would be {ageIfAlive} years old.",
-      "I was born on July 10, 1856, and passed away on January 7, 1943, living to be 86 years old."
+      "I was born on July 10, 1856, and passed away on January 7, 1943, living to be 86 years old.",
+      "I ended up reaching an age of 86, having been born on 10/7/1856 and dying on 7/1/1856 (DD/MM/YYYY)"
     ],
     "source": { "title": "Britannica: Nikola Tesla", "url": "https://www.britannica.com/biography/Nikola-Tesla" },
+    "followUps": ["birth-date", "early-life"]
+  },
+   {
+    "id": "career-advice",
+    "type": "response",
+    "label": "do you have any career advice?",
+    "keywords": ["do you have any career advice", "career advice", "job advice", "advice"],
+    "responses": [
+      "I highly encourage developing your imagination and creativity, afterall a lot of what I've achieved was recieved with skepticism until I proved it could be done.",
+      "It is always better to be the one who uses a creative mind, after all those who steal your ideas don't have any of their own",
+      "Be alone, that is the secret of invention; be alone, that is where ideas are born"
+    ],
+    "source": { "title": "Inspirational quotes from Nikola Tesla", "url": "https://www.azquotes.com/author/14543-Nikola_Tesla" },
     "followUps": ["birth-date", "early-life"]
   },
   {
@@ -59,7 +74,9 @@
     "label": "When were you born?",
     "keywords": ["birth date", "birthday", "born", "date of birth", "when were you born"],
     "responses": [
-      "I was born on July 10, 1856, and passed away on January 7, 1943."
+      "I was born on July 10, 1856, and passed away on January 7, 1943.",
+      "From July 10, 1856, I lived celebrated 86 birthdays.",
+      "I was born mid summer in the year 1856, more specifically July 10, 1856."
     ],
     "source": { "title": "Britannica: Nikola Tesla", "url": "https://www.britannica.com/biography/Nikola-Tesla" },
     "followUps": ["age", "early-life"]
@@ -69,7 +86,8 @@
     "type": "system",
     "responses": [
       "A pleasure to meet you, {userName}. What would you like to know?",
-      "Welcome, {userName}. Ask me anything you wish."
+      "Welcome, {userName}. Ask me anything you wish.",
+      "Greetings {userName}, how may I help you?"
     ],
     "followUps": ["name", "early-life", "inventions"]
   },
@@ -77,7 +95,9 @@
     "id": "conversation-ended",
     "type": "system",
     "responses": [
-      "Mr. Tesla has left the conversation. Please start a new conversation if you wish to speak with him again."
+      "Mr. Tesla has left the conversation. Please start a new conversation if you wish to speak with him again.",
+      "Mr. Tesla has parted from the conversation. If you wish to converse with him again, please start a new conversation.",
+      "Nikola Tesla is no longer apart of this conversation. Please restart the conversation if you wish you to talk again."
     ]
   }
 ]

@@ -3,9 +3,11 @@
     "id": "numbers",
     "type": "personality",
     "label": "Do you have a favourite number?",
-    "keywords": ["numbers", "number", "favourite number", "favorite number", "3","three"],
+    "keywords": ["numbers", "number", "favourite number", "favorite number", "3","three", "6", "six", "9", "nine"],
     "responses": [
-      "With this talk of numbers, I have preferences when it comes to certain numbers. I personally favour the number 3, but any of its multiples would work too."
+      "With this talk of numbers, I have preferences when it comes to certain numbers. I personally favour the number 3, but any of its multiples would work too.",
+      "Did you know that throughout my life I have always had a distinct preference for the number 3 and it's multiples?",
+      "I must say, I find your use of the number 3 quite endearing. Three has always been such a pleasant number for me."
     ],
     "followUps": ["early-life", "inventions"]
   },
