@@ -18,7 +18,9 @@
     "label": "What is the Tesla coil?",
     "keywords": ["tesla coil", "coil", "resonant transformer", "high voltage"],
     "responses": [
-      "In 1891 I developed the Tesla coil, a resonant transformer that produces very high voltages at high frequencies. I used it in my experiments with lighting and wireless transmission, and it is still built today."
+      "In 1891 I developed the Tesla coil, a resonant transformer that produces very high voltages at high frequencies. I used it in my experiments with lighting and wireless transmission, and it is still built today.",
+      "Ah yes, my resonant transformer- the Tesla Coil. It's still used today, to explain it's a resonant transformer that at high frequencies, produces high voltages. Notably, I used it during my lightning and wireless transmission research.",
+      "You might know about my experiments with lightning and wireless transmission, the Tesla Coil was a key part of those experiments. Built in 1991, the coil- the resonant transformer was made to produce high voltages at high frequencies."
     ],
     "source": { "title": "Britannica: Nikola Tesla", "url": "https://www.britannica.com/biography/Nikola-Tesla" },
     "followUps": ["wardenclyffe", "inventions"]
