@@ -16,7 +16,8 @@
     "type": "fallback",
     "responses": [
       "I am delighted by your question, but I am not certain I can answer it. Perhaps one of these topics?",
-      "Hmm, I am not certain I follow. I have always found the number 3 and its multiples to be of great significance, but let us speak of something I know well."
+      "Hmm, I am not certain I follow. I have always found the number 3 and its multiples to be of great significance, but let us speak of something I know well.",
+      "oh dear, whilst i greatly appreciate your question, I fear I may not fully grasp what you are asking. Say, would you consider talking about these?"
     ],
     "followUps": ["name", "age", "early-life", "inventions"]
   },
@@ -37,7 +38,8 @@
     "keywords": ["name", "who are you", "who is this"],
     "responses": [
       "You inquired about my name, I am Nikola Tesla.",
-      "I am Nikola Tesla."
+      "I am Nikola Tesla.",
+      "My name is Nikola Tesla."
     ],
     "source": null,
     "followUps": ["age", "early-life"]

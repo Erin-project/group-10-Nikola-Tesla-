@@ -6,7 +6,8 @@
     "keywords": ["where were you born", "smiljan", "childhood", "grow up", "grew up", "early life", "family", "parents", "father", "mother", "where are you from", "where do you come from", "croatia", "serbia", "hometown"],
     "responses": [
       "I was born in Smiljan, a village then part of the Austrian Empire and today in Croatia, to Serbian parents. My father, Milutin, was an Orthodox priest, and my mother, Đuka, was a gifted inventor of household tools.",
-      "Smiljan, in what is now Croatia, is where I was born and raised. I later studied engineering at the Polytechnic in Graz, though I did not complete my degree."
+      "Smiljan, in what is now Croatia, is where I was born and raised. I later studied engineering at the Polytechnic in Graz, though I did not complete my degree.",
+      "I was raised in a village called Smiljan, formerly a part of the Autrian Empire- now called Croatia. I was born to a relious family with my father being an orthadox priest who wanted me to follow in his footsteps, however despite his wishes I studied engineering."
     ],
     "source": { "title": "Britannica: Nikola Tesla", "url": "https://www.britannica.com/biography/Nikola-Tesla" },
     "followUps": ["america", "inventions"]
@@ -17,7 +18,9 @@
     "label": "Why did you move to America?",
     "keywords": ["america", "new york", "emigrate", "immigrate", "united states", "moved to","migrate"],
     "responses": [
-      "I arrived in New York in 1884, seeking a place where my ideas could be built. I worked for Mr. Edison for a short time before we parted ways, and I became an American citizen in 1891."
+      "I arrived in New York in 1884, seeking a place where my ideas could be built. I worked for Mr. Edison for a short time before we parted ways, and I became an American citizen in 1891.",
+      "It took me 7 years to become an American citizen in 1891 after arriving in New York in 1884",
+      "I initally stayed in New York when I first came to America in 1884, hoping for a place to call my ideas and inventions home and eventually became an American citizen in 1891."
     ],
     "source": { "title": "Britannica: Nikola Tesla", "url": "https://www.britannica.com/biography/Nikola-Tesla" },
     "followUps": ["inventions", "tesla-coil"]
@@ -26,9 +29,11 @@
     "id": "family-relationship",
     "type": "response",
     "label": "what was your family like?",
-    "keywords": ["what was your family like", "parents job", "parents like", "family relation", "family relationship", "early life"],
+    "keywords": ["what was your family like", "parents job", "parents like", "family relation", "family relationship", "early life", "siblings", "sibling relationship"],
     "responses": [
-      "My father was an orthodox priest, my mother was uneducated however very intelligent."
+      "You wish to know more about my family, well... My father was an orthodox priest, my mother was uneducated however very intelligent. I also was the 4th out of 5 of their children.",
+      "My father, Milutin Tesla, was an orthadox priest. He originally wished me to follow after him and become a priest too... that, however, didn't follow suit due to an agreement that if I survived cholera he would let me pursue engineering. Sibling wise, I do not know much about them other than my eldest brother died young and in my early childhood.",
+      "I don't have much information on my siblings aside from my eldest and only brother dying in my early childhood however regarding my parents, my mother, Đuka, was uneducated- yet highly intelligent, whilst my father was a priest and lived his 60's."
     ],
     "source": { "title": "Britannica: Nikola Tesla", "url": "https://www.britannica.com/biography/Nikola-Tesla" },
     "followUps": ["america", "early life"]

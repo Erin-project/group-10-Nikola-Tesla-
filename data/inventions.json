@@ -29,7 +29,9 @@
     "label": "What was Wardenclyffe?",
     "keywords": ["wardenclyffe", "wireless", "tower", "long island","wardencliff", "wardclif","wardenclyffe"],
     "responses": [
-      "Wardenclyffe was my laboratory and tower on Long Island, begun around 1901. I hoped to transmit information and power through the earth without wires, but funding ran short and the project was never completed."
+      "Wardenclyffe was my laboratory and tower on Long Island, begun around 1901. I hoped to transmit information and power through the earth without wires, but funding ran short and the project was never completed.",
+      "I remember... it was an unfortunate happenstance, Wardenclyff was a labratory I called my own on Long Island. Saddeningly due to short funding I never got to fufil my hopes of transmitting information and power through earth without any wires.",
+      "I'm glad you're intrigued, I wished to prove the ability to transmit power through earth without wiring and Wardenclyffe was my labratory for that. Disappointingly, I lacked the funding to continue my research."
     ],
     "source": { "title": "Britannica: Nikola Tesla", "url": "https://www.britannica.com/biography/Nikola-Tesla" },
     "followUps": ["tesla-coil", "america"]
