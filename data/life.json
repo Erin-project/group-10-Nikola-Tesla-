@@ -15,7 +15,7 @@
     "id": "america",
     "type": "response",
     "label": "Why did you move to America?",
-    "keywords": ["america", "new york", "emigrate", "immigrate", "united states", "moved to"],
+    "keywords": ["america", "new york", "emigrate", "immigrate", "united states", "moved to","migrate"],
     "responses": [
       "I arrived in New York in 1884, seeking a place where my ideas could be built. I worked for Mr. Edison for a short time before we parted ways, and I became an American citizen in 1891."
     ],

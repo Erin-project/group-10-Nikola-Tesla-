@@ -1,7 +1,7 @@
 [
   {
     "sender": "tesla",
-    "text": "Greetings! I am Nikola Tesla. What would you like to know?",
+    "text": "Good day. I am Nikola Tesla. What would you like to discuss?",
     "nodeId": "greeting",
     "followUps": [
       {
@@ -21,13 +21,40 @@
   },
   {
     "sender": "user",
-    "text": "Who are you?"
+    "text": "what did you invent*"
   },
   {
     "sender": "tesla",
-    "text": "I am Nikola Tesla.",
-    "nodeId": "name",
+    "text": "My best-known work includes the alternating-current induction motor and polyphase power systems, the Tesla coil, and early experiments in wireless transmission.",
+    "nodeId": "inventions",
     "followUps": [
+      {
+        "id": "tesla-coil",
+        "label": "What is the Tesla coil?"
+      },
+      {
+        "id": "wardenclyffe",
+        "label": "What was Wardenclyffe?"
+      }
+    ],
+    "source": {
+      "title": "Britannica: Nikola Tesla",
+      "url": "https://www.britannica.com/biography/Nikola-Tesla"
+    }
+  },
+  {
+    "sender": "user",
+    "text": "what did you inven"
+  },
+  {
+    "sender": "tesla",
+    "text": "Hmm, I am not certain I follow. I have always found the number 3 and its multiples to be of great significance, but let us speak of something I know well.",
+    "nodeId": "fallback",
+    "followUps": [
+      {
+        "id": "name",
+        "label": "Who are you?"
+      },
       {
         "id": "age",
         "label": "How old are you?"
@@ -35,51 +62,32 @@
       {
         "id": "early-life",
         "label": "Where did you grow up?"
-      }
-    ],
-    "source": null
-  },
-  {
-    "sender": "user",
-    "text": "How old are you?"
-  },
-  {
-    "sender": "tesla",
-    "text": "I lived to be 86 years old, but if I were alive today, I would be 170 years old.",
-    "nodeId": "age",
-    "followUps": [
-      {
-        "id": "birth-date",
-        "label": "When were you born?"
-      },
-      {
-        "id": "early-life",
-        "label": "Where did you grow up?"
-      }
-    ],
-    "source": {
-      "title": "Britannica: Nikola Tesla",
-      "url": "https://www.britannica.com/biography/Nikola-Tesla"
-    }
-  },
-  {
-    "sender": "user",
-    "text": "Where did you grow up?"
-  },
-  {
-    "sender": "tesla",
-    "text": "I was born in Smiljan, a village then part of the Austrian Empire and today in Croatia, to Serbian parents. My father, Milutin, was an Orthodox priest, and my mother, Đuka, was a gifted inventor of household tools.",
-    "nodeId": "early-life",
-    "followUps": [
-      {
-        "id": "america",
-        "label": "Why did you move to America?"
       },
       {
         "id": "inventions",
         "label": "What did you invent?"
       }
     ],
+    "source": null
+  },
+  {
+    "sender": "user",
+    "text": "WHAT DID YOU INVENT"
+  },
+  {
+    "sender": "tesla",
+    "text": "My best-known work includes the alternating-current induction motor and polyphase power systems, the Tesla coil, and early experiments in wireless transmission.",
+    "nodeId": "inventions",
+    "followUps": [
+      {
+        "id": "tesla-coil",
+        "label": "What is the Tesla coil?"
+      },
+      {
+        "id": "wardenclyffe",
+        "label": "What was Wardenclyffe?"
+      }
+    ],
     "source": {
       "title": "Britannica: Nikola Tesla",
       "url": "https://www.britannica.com/biography/Nikola-Tesla"
@@ -87,25 +95,74 @@
   },
   {
     "sender": "user",
-    "text": "how old r u"
+    "text": "nigger"
   },
   {
     "sender": "tesla",
-    "text": "I lived to be 86 years old, but if I were alive today, I would be 170 years old.",
-    "nodeId": "age",
+    "text": "Listen, I do not tolerate this kind of behaviour or foul language. I humbly request that you attempt to get your point across without such vocabulary.",
+    "nodeId": "rude",
+    "followUps": [],
+    "source": null
+  },
+  {
+    "sender": "user",
+    "text": "chink"
+  },
+  {
+    "sender": "tesla",
+    "text": "I must say, your use of foul language is mildly disturbing. I must request that you stop this at once.",
+    "nodeId": "rude",
+    "followUps": [],
+    "source": null
+  },
+  {
+    "sender": "user",
+    "text": "slope"
+  },
+  {
+    "sender": "tesla",
+    "text": "I am delighted by your question, but I am not certain I can answer it. Perhaps one of these topics?",
+    "nodeId": "fallback",
     "followUps": [
       {
-        "id": "birth-date",
-        "label": "When were you born?"
+        "id": "name",
+        "label": "Who are you?"
+      },
+      {
+        "id": "age",
+        "label": "How old are you?"
       },
       {
         "id": "early-life",
         "label": "Where did you grow up?"
+      },
+      {
+        "id": "inventions",
+        "label": "What did you invent?"
       }
     ],
-    "source": {
-      "title": "Britannica: Nikola Tesla",
-      "url": "https://www.britannica.com/biography/Nikola-Tesla"
-    }
+    "source": null
+  },
+  {
+    "sender": "user",
+    "text": "retard"
+  },
+  {
+    "sender": "tesla",
+    "text": "I will not be spoken to in this manner. Good day to you. I am leaving this conversation.",
+    "nodeId": "rude",
+    "followUps": [],
+    "source": null
+  },
+  {
+    "sender": "user",
+    "text": "bastard"
+  },
+  {
+    "sender": "tesla",
+    "text": "Mr. Tesla has left the conversation. Please start a new conversation if you wish to speak with him again.",
+    "nodeId": "conversation-ended",
+    "followUps": [],
+    "source": null
   }
 ]
