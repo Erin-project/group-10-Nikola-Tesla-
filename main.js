@@ -48,6 +48,7 @@ function TextBoxPage() {
   return React.createElement(
     "div",
     {
+      id: "chat-page",
       style: {
         position: "relative",
         backgroundImage: "url('/background.png')",
@@ -326,6 +327,28 @@ function TextBoxPage() {
                 return;
               }
               const data = await res.json();
+              // Change Tesla's background depending on his patience
+              const data = await res.json();
+
+              // Change Tesla's background depending on his patience
+              const page = document.getElementById("chat-page");
+
+              if (page) {
+                  if (data.rudeStrikes === 1) {
+                      page.style.backgroundImage = "url('/tesla_suprised.jpg')";
+                  } 
+                  else if (data.rudeStrikes === 2) {
+                      page.style.backgroundImage = "url('/tesla_disappointed.jpg')";
+                  } 
+                  else if (data.rudeStrikes >= 3) {
+                      page.style.backgroundImage = "url('/tesla_angry.png')";
+                  }
+              }
+
+              if (data && data.reply) {
+                  showMessage(data.reply, 'tesla', data.source);
+                  showFollowUps(data.followUps);
+              }
               if (data && data.reply) {
                 showMessage(data.reply, 'tesla', data.source);
                 showFollowUps(data.followUps);
@@ -713,6 +736,7 @@ app.post("/api/chat", async (req, res) => {
         followUps: Array.isArray(result.followUps) ? result.followUps : [],
         source: result.source ?? null,
         ended: Boolean(result.ended),
+        rudeStrikes: result.state?.rudeStrikes ?? 0,
         userEntry,
         botEntry
       };
