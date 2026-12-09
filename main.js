@@ -326,7 +326,6 @@ function TextBoxPage() {
                 console.error('Server error:', res.status);
                 return;
               }
-              const data = await res.json();
               // Change Tesla's background depending on his patience
               const data = await res.json();
 
