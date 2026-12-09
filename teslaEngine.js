@@ -122,17 +122,45 @@ export function createEngine(entries, { rng = Math.random, now = () => new Date(
 
   // Free-text input from the user
   function respond(userText, state = createState()) {
-    if (state.ended) return endedReply(state);
+  const normalisedText = normalise(userText);
 
-    const nameMatch = NAME_PATTERN.exec(userText);
-    if (nameMatch && nodes.has("user-name-given")) {
-      const name = nameMatch[1][0].toUpperCase() + nameMatch[1].slice(1).toLowerCase();
-      return replyFromNode(nodes.get("user-name-given"), { ...state, userName: name });
-    }
+  // Once Tesla has ended the conversation, only a new conversation can reset him.
+  if (state.ended) return endedReply(state);
 
-    const node = findBestNode(normalise(userText));
-    return replyFromNode(node ?? nodes.get("fallback") ?? FALLBACK_NODE, state);
+  // Apologies can reset Tesla after the first or second strike.
+  const isApology =
+    /\b(sorry|apologise|apologize|my bad|forgive me|i apologise|i apologize)\b/.test(normalisedText);
+
+  if (isApology && state.rudeStrikes > 0) {
+    const nextState = {
+      ...state,
+      lastNodeId: "apology",
+      rudeStrikes: 0,
+      ended: false
+    };
+
+    const apologyNode = {
+      id: "apology",
+      type: "response",
+      followUps: []
+    };
+
+    return build(
+      apologyNode,
+      "I appreciate your apology. Let us put that behind us and return to a more pleasant conversation.",
+      nextState
+    );
   }
+
+  const nameMatch = NAME_PATTERN.exec(userText);
+  if (nameMatch && nodes.has("user-name-given")) {
+    const name = nameMatch[1][0].toUpperCase() + nameMatch[1].slice(1).toLowerCase();
+    return replyFromNode(nodes.get("user-name-given"), { ...state, userName: name });
+  }
+
+  const node = findBestNode(normalisedText);
+  return replyFromNode(node ?? nodes.get("fallback") ?? FALLBACK_NODE, state);
+}
 
   // A button the user clicked (a follow-up suggestion). Returns null for an unknown
   // or non-selectable id so the API can answer with a 400.
