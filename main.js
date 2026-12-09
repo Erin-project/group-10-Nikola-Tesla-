@@ -312,50 +312,63 @@ function TextBoxPage() {
           }
 
           // Sends typed text ({ message }) or a clicked suggestion ({ nodeId })
-          async function send(payload, displayText) {
-            clearFollowUps();
-            showMessage(displayText, 'user');
+          
+async function send(payload, displayText) {
+  clearFollowUps();
+  showMessage(displayText, 'user');
 
-            try {
-              const res = await fetch('/api/chat', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-              });
-              if (!res.ok) {
-                console.error('Server error:', res.status);
-                return;
-              }
-              // Change Tesla's background depending on his patience
-              const data = await res.json();
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
 
-              // Change Tesla's background depending on his patience
-              const page = document.getElementById("chat-page");
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({}));
+      console.error('Server error:', res.status, errorData);
 
-              if (page) {
-                  if (data.rudeStrikes === 1) {
-                      page.style.backgroundImage = "url('/tesla_suprised.jpg')";
-                  } 
-                  else if (data.rudeStrikes === 2) {
-                      page.style.backgroundImage = "url('/tesla_disappointed.jpg')";
-                  } 
-                  else if (data.rudeStrikes >= 3) {
-                      page.style.backgroundImage = "url('/tesla_angry.png')";
-                  }
-              }
+      showMessage(
+        errorData.error || 'The server could not process your message.',
+        'tesla'
+      );
+      return;
+    }
 
-              if (data && data.reply) {
-                  showMessage(data.reply, 'tesla', data.source);
-                  showFollowUps(data.followUps);
-              }
-              if (data && data.reply) {
-                showMessage(data.reply, 'tesla', data.source);
-                showFollowUps(data.followUps);
-              }
-            } catch (err) {
-              console.error('Fetch failed:', err);
-            }
-          }
+    const data = await res.json();
+
+    // Change Tesla's background depending on his patience
+    // Change Tesla's background depending on his patience
+  const page = document.getElementById("chat-page");
+
+  if (page) {
+    if (data.rudeStrikes === 1) {
+      page.style.backgroundImage = "url('/tesla_surprised.jpg')";
+    } else if (data.rudeStrikes === 2) {
+      page.style.backgroundImage = "url('/tesla_angry.jpg')";
+    } else if (data.rudeStrikes >= 3) {
+      page.style.backgroundImage = "url('/tesla_left.png')";
+    } else {
+      // Return to normal when Tesla has been forgiven
+      page.style.backgroundImage = "url('/background.png')";
+    }
+  }
+    // Display Tesla's response ONCE
+    if (data && data.reply) {
+      showMessage(data.reply, 'tesla', data.source);
+      showFollowUps(data.followUps);
+    }
+
+  } catch (err) {
+    console.error('Fetch failed:', err);
+
+    showMessage(
+      'I am having difficulty responding at the moment. Please try again.',
+      'tesla'
+    );
+  }
+}
+
 
           fetch('/api/history')
             .then((res) => {
@@ -389,6 +402,13 @@ function TextBoxPage() {
                 return;
               }
               const data = await res.json();
+
+              // Reset Tesla's background for the new conversation
+              const page = document.getElementById('chat-page');
+              if (page) {
+                 page.style.backgroundImage = "url('/background.png')";
+              }
+
               historyBox.innerHTML = '';
               chipBox = null;
               if (data && data.greeting) {
