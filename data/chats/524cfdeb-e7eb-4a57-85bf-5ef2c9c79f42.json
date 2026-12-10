@@ -1,0 +1,83 @@
+{
+  "state": {
+    "lastNodeId": "rude",
+    "rudeStrikes": 3,
+    "userName": null,
+    "ended": true
+  },
+  "messages": [
+    {
+      "sender": "tesla",
+      "text": "Good day. I am Nikola Tesla. What would you like to discuss?",
+      "nodeId": "greeting",
+      "followUps": [
+        {
+          "id": "name",
+          "label": "Who are you?"
+        },
+        {
+          "id": "early-life",
+          "label": "Where did you grow up?"
+        },
+        {
+          "id": "inventions",
+          "label": "What did you invent?"
+        }
+      ],
+      "source": null
+    },
+    {
+      "sender": "user",
+      "text": "Who are you?"
+    },
+    {
+      "sender": "tesla",
+      "text": "You inquired about my name, I am Nikola Tesla.",
+      "nodeId": "name",
+      "followUps": [
+        {
+          "id": "age",
+          "label": "How old are you?"
+        },
+        {
+          "id": "early-life",
+          "label": "Where did you grow up?"
+        }
+      ],
+      "source": null
+    },
+    {
+      "sender": "user",
+      "text": "fuck"
+    },
+    {
+      "sender": "tesla",
+      "text": "Listen, I do not tolerate this kind of behaviour or foul language. I humbly request that you attempt to get your point across without such vocabulary.",
+      "nodeId": "rude",
+      "followUps": [],
+      "source": null
+    },
+    {
+      "sender": "user",
+      "text": "fuck"
+    },
+    {
+      "sender": "tesla",
+      "text": "I must say, your use of foul language is mildly disturbing. I must request that you stop this at once.",
+      "nodeId": "rude",
+      "followUps": [],
+      "source": null
+    },
+    {
+      "sender": "user",
+      "text": "fuck"
+    },
+    {
+      "sender": "tesla",
+      "text": "I will not be spoken to in this manner. Good day to you. I am leaving this conversation.",
+      "nodeId": "rude",
+      "followUps": [],
+      "source": null
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "state": {
+    "lastNodeId": "america",
+    "rudeStrikes": 0,
+    "userName": null,
+    "ended": false
+  },
+  "messages": [
+    {
+      "sender": "tesla",
+      "text": "Greetings! I am Nikola Tesla. What would you like to know?",
+      "nodeId": "greeting",
+      "followUps": [
+        {
+          "id": "name",
+          "label": "Who are you?"
+        },
+        {
+          "id": "early-life",
+          "label": "Where did you grow up?"
+        },
+        {
+          "id": "inventions",
+          "label": "What did you invent?"
+        }
+      ],
+      "source": null
+    },
+    {
+      "sender": "user",
+      "text": "What did you invent?"
+    },
+    {
+      "sender": "tesla",
+      "text": "I remember when an invention of mine that recieved discourse. My remote guided teleautomatic boat, the teleautomoton, became the footprint of which modern telecommunications and robotics as it proved that it was not necessary for wired mechanical connections throughout the boat and thus allowing for infinite possibilities",
+      "nodeId": "inventions",
+      "followUps": [
+        {
+          "id": "tesla-coil",
+          "label": "What is the Tesla coil?"
+        },
+        {
+          "id": "wardenclyffe",
+          "label": "What was Wardenclyffe?"
+        }
+      ],
+      "source": {
+        "title": "Britannica: Nikola Tesla",
+        "url": "https://www.britannica.com/biography/Nikola-Tesla"
+      }
+    },
+    {
+      "sender": "user",
+      "text": "What was Wardenclyffe?"
+    },
+    {
+      "sender": "tesla",
+      "text": "I remember... it was an unfortunate happenstance, Wardenclyff was a labratory I called my own on Long Island. Saddeningly due to short funding I never got to fufil my hopes of transmitting information and power through earth without any wires.",
+      "nodeId": "wardenclyffe",
+      "followUps": [
+        {
+          "id": "tesla-coil",
+          "label": "What is the Tesla coil?"
+        },
+        {
+          "id": "america",
+          "label": "Why did you move to America?"
+        }
+      ],
+      "source": {
+        "title": "Britannica: Nikola Tesla",
+        "url": "https://www.britannica.com/biography/Nikola-Tesla"
+      }
+    },
+    {
+      "sender": "user",
+      "text": "Why did you move to America?"
+    },
+    {
+      "sender": "tesla",
+      "text": "It took me 7 years to become an American citizen in 1891 after arriving in New York in 1884",
+      "nodeId": "america",
+      "followUps": [
+        {
+          "id": "inventions",
+          "label": "What did you invent?"
+        },
+        {
+          "id": "tesla-coil",
+          "label": "What is the Tesla coil?"
+        }
+      ],
+      "source": {
+        "title": "Britannica: Nikola Tesla",
+        "url": "https://www.britannica.com/biography/Nikola-Tesla"
+      }
+    }
+  ]
+}

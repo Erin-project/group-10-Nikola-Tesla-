@@ -1,0 +1,14 @@
+[
+  {
+    "id": "6c309508-21ce-4cc5-b6bf-030d477a9673",
+    "username": "brawly",
+    "passwordHash": "42426ed24f8b9a53d7c343ed3b0cad0f:05309730b2aff3a08d5d2d851b90542b2aa34c253e766a71d1cab29da75a93e3b1bfd3332a005743f1f237bbf1a2e0842ebaa0172ae8dd5a380f352fb2fc3ce2",
+    "createdAt": "2026-12-10T18:12:10.255Z"
+  },
+  {
+    "id": "524cfdeb-e7eb-4a57-85bf-5ef2c9c79f42",
+    "username": "brawly2",
+    "passwordHash": "f1334ff4431764429a1d943410a05294:acde4161c26145e615ca88c4c9c704272771a11197424b156465d23747ca4fa9b903545d4832937a08f3130c4b30555ea259a4938f583152d11dfda6741dd5b6",
+    "createdAt": "2026-12-10T18:12:59.751Z"
+  }
+]
