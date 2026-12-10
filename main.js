@@ -597,8 +597,19 @@ function LoginPage() {
               e.preventDefault();
               const username = usernameInput.value.trim();
               const password = passwordInput.value;
+              const passwordLength = password.length;
+              const regex = /[^A-Za-z0-9]/ ;
+
               if (!username || !password) {
                 statusBox.textContent = 'Please enter both login and password.';
+                return;
+              }
+              else if (passwordLength < 8) {
+                statusBox.textContent = 'Ensure password is more than 8 characters.'; 
+                return;
+              }
+              else if (!(regex.test(password))) {
+                statusBox.textContent = 'Ensure password contains a special character.'; 
                 return;
               }
               statusBox.textContent = 'Signed in as ' + username + ' (demo mode).';
