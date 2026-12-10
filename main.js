@@ -3,30 +3,34 @@ import express from "express";
 import cors from "cors";
 import fs from "fs";
 import path from "path";
+import crypto from "crypto";
 import { fileURLToPath } from "url";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { respond, respondToNode, startConversation, createState } from "./teslaEngine.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const HISTORY_FILE = path.join(__dirname, "chat_history.json");
+const DATA_DIR = path.join(__dirname, "data");
+const CHATS_DIR = path.join(DATA_DIR, "chats");
+const USERS_FILE = path.join(DATA_DIR, "users.json");
 const PORT = process.env.PORT || 3000;
 const MAX_MESSAGE_LENGTH = 500;
 const NODE_ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const COOKIE_NAME = "tesla_session";
+const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex");
 
-// TEMPORARY: one shared conversation state (name, rude-strike count, ended flag).
-// Step 6 replaces this, and chat_history.json, with per-conversation storage.
-let sessionState = createState();
+// Guest mode: in-memory only, never persisted beyond the current session.
+let guestState = createState();
+let guestMessages = [];
+
 let writeQueue = Promise.resolve();
 
 const app = express();
 
 app.use(cors());
 app.use(express.json({ limit: "16kb" }));
-// Only the public/ folder is served (background.png, login_background.png etc.), NOT the whole project.
 app.use(express.static(path.join(__dirname, "public")));
 
-// Global styles: reset margins, border-box sizing, visible keyboard focus ring (NFR-03).
 const GLOBAL_CSS = `
   *, *::before, *::after { box-sizing: border-box; }
   html, body { margin: 0; min-height: 100%; font-family: sans-serif; }
@@ -34,15 +38,208 @@ const GLOBAL_CSS = `
   #send-btn:focus-visible,
   #new-chat-btn:focus-visible,
   #login-btn:focus-visible,
+  #logout-btn:focus-visible,
   #login-username:focus-visible,
   #login-password:focus-visible,
   #login-submit-btn:focus-visible,
+  #register-btn:focus-visible,
   .chip:focus-visible {
     outline: 3px solid #ffffff;
     outline-offset: 2px;
   }
   .chip:hover { background-color: rgba(24, 168, 197, 0.6); }
 `;
+
+function enqueueWrite(fn) {
+  const next = writeQueue.then(fn, fn);
+  writeQueue = next.catch(() => {});
+  return next;
+}
+
+function ensureStorageDirs() {
+  fs.mkdirSync(CHATS_DIR, { recursive: true });
+  if (!fs.existsSync(USERS_FILE)) {
+    fs.writeFileSync(USERS_FILE, "[]", "utf-8");
+  }
+}
+
+function loadUsersSafe() {
+  ensureStorageDirs();
+  try {
+    const raw = fs.readFileSync(USERS_FILE, "utf-8").trim();
+    const parsed = JSON.parse(raw || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    fs.writeFileSync(USERS_FILE, "[]", "utf-8");
+    return [];
+  }
+}
+
+function saveUsers(users) {
+  ensureStorageDirs();
+  fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2), "utf-8");
+}
+
+function validatePassword(password) {
+  if (typeof password !== "string" || password.length < 6) {
+    return "Password must be at least 6 characters long.";
+  }
+  if (!/\d/.test(password)) {
+    return "Password must include at least 1 number.";
+  }
+  return null;
+}
+
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = crypto.scryptSync(password, salt, 64).toString("hex");
+  return `${salt}:${hash}`;
+}
+
+function verifyPassword(password, storedHash) {
+  if (typeof storedHash !== "string" || !storedHash.includes(":")) return false;
+  const [salt, originalHex] = storedHash.split(":");
+  const derived = crypto.scryptSync(password, salt, 64);
+  const original = Buffer.from(originalHex, "hex");
+  if (derived.length !== original.length) return false;
+  return crypto.timingSafeEqual(derived, original);
+}
+
+function signToken(payloadB64) {
+  return crypto.createHmac("sha256", SESSION_SECRET).update(payloadB64).digest("base64url");
+}
+
+function createSessionCookieValue(userId) {
+  const payload = Buffer.from(JSON.stringify({ userId, iat: Date.now() })).toString("base64url");
+  const sig = signToken(payload);
+  return `${payload}.${sig}`;
+}
+
+function verifySessionCookieValue(token) {
+  if (typeof token !== "string" || !token.includes(".")) return null;
+  const [payload, sig] = token.split(".");
+  if (!payload || !sig) return null;
+  const expectedSig = signToken(payload);
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf-8"));
+    return typeof parsed.userId === "string" ? parsed.userId : null;
+  } catch {
+    return null;
+  }
+}
+
+function parseCookies(req) {
+  const header = req.headers.cookie;
+  const out = {};
+  if (!header) return out;
+  header.split(";").forEach((part) => {
+    const idx = part.indexOf("=");
+    if (idx === -1) return;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    out[key] = decodeURIComponent(val);
+  });
+  return out;
+}
+
+function setSessionCookie(res, userId) {
+  const value = createSessionCookieValue(userId);
+  res.setHeader(
+    "Set-Cookie",
+    `${COOKIE_NAME}=${encodeURIComponent(value)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${60 * 60 * 24 * 7}`
+  );
+}
+
+function clearSessionCookie(res) {
+  res.setHeader(
+    "Set-Cookie",
+    `${COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`
+  );
+}
+
+// Attach authenticated user if cookie is valid; otherwise leave req.user as null (guest mode).
+app.use((req, res, next) => {
+  req.user = null;
+  const cookies = parseCookies(req);
+  const userId = verifySessionCookieValue(cookies[COOKIE_NAME]);
+  if (userId) {
+    const users = loadUsersSafe();
+    const found = users.find((u) => u.id === userId);
+    if (found) {
+      req.user = { id: found.id, username: found.username };
+    }
+  }
+  next();
+});
+
+function botEntryFrom(result) {
+  return {
+    sender: "tesla",
+    text: result.reply,
+    nodeId: result.nodeId ?? null,
+    followUps: Array.isArray(result.followUps) ? result.followUps : [],
+    source: result.source ?? null
+  };
+}
+
+function userChatPath(userId) {
+  return path.join(CHATS_DIR, `${userId}.json`);
+}
+
+function loadUserChatSafe(userId) {
+  ensureStorageDirs();
+  const filePath = userChatPath(userId);
+  if (!fs.existsSync(filePath)) {
+    const start = startConversation();
+    const initial = {
+      state: start.state,
+      messages: [botEntryFrom(start)]
+    };
+    fs.writeFileSync(filePath, JSON.stringify(initial, null, 2), "utf-8");
+    return initial;
+  }
+  try {
+    const raw = fs.readFileSync(filePath, "utf-8").trim();
+    const parsed = JSON.parse(raw || "{}");
+    const messages = Array.isArray(parsed.messages) ? parsed.messages : [];
+    const state = parsed.state && typeof parsed.state === "object" ? parsed.state : createState();
+    if (messages.length === 0) {
+      const start = startConversation();
+      const fresh = { state: start.state, messages: [botEntryFrom(start)] };
+      fs.writeFileSync(filePath, JSON.stringify(fresh, null, 2), "utf-8");
+      return fresh;
+    }
+    return { state, messages };
+  } catch {
+    const start = startConversation();
+    const fallback = { state: start.state, messages: [botEntryFrom(start)] };
+    fs.writeFileSync(filePath, JSON.stringify(fallback, null, 2), "utf-8");
+    return fallback;
+  }
+}
+
+function saveUserChat(userId, state, messages) {
+  ensureStorageDirs();
+  fs.writeFileSync(
+    userChatPath(userId),
+    JSON.stringify({ state, messages }, null, 2),
+    "utf-8"
+  );
+}
+
+function ensureGuestChat() {
+  if (guestMessages.length === 0) {
+    const start = startConversation();
+    guestState = start.state;
+    guestMessages = [botEntryFrom(start)];
+  }
+  return { state: guestState, messages: guestMessages };
+}
 
 function TextBoxPage() {
   return React.createElement(
@@ -63,7 +260,7 @@ function TextBoxPage() {
         alignItems: "center"
       }
     },
-    // Login bar
+    // Top bar
     React.createElement(
       "div",
       {
@@ -78,9 +275,17 @@ function TextBoxPage() {
           display: "flex",
           alignItems: "center",
           justifyContent: "flex-end",
+          gap: "10px",
           paddingRight: "20px"
         }
       },
+      React.createElement("span", {
+        id: "user-badge",
+        style: {
+          fontSize: "13px",
+          color: "#9fe3ff"
+        }
+      }),
       React.createElement(
         "button",
         {
@@ -96,6 +301,23 @@ function TextBoxPage() {
           }
         },
         "Login"
+      ),
+      React.createElement(
+        "button",
+        {
+          id: "logout-btn",
+          type: "button",
+          style: {
+            display: "none",
+            padding: "7px 14px",
+            backgroundColor: "rgba(24, 168, 197, 0.35)",
+            color: "white",
+            border: "1px solid #29b6f6",
+            borderRadius: "5px",
+            cursor: "pointer"
+          }
+        },
+        "Logout"
       )
     ),
     React.createElement(
@@ -220,10 +442,26 @@ function TextBoxPage() {
           const historyBox = document.getElementById('chat-history');
           const newChatBtn = document.getElementById('new-chat-btn');
           const loginBtn = document.getElementById('login-btn');
+          const logoutBtn = document.getElementById('logout-btn');
+          const userBadge = document.getElementById('user-badge');
           let chipBox = null;
 
           function scrollToBottom() {
             historyBox.scrollTop = historyBox.scrollHeight;
+          }
+
+          function applyBackgroundFromStrikes(rudeStrikes) {
+            const page = document.getElementById('chat-page');
+            if (!page) return;
+            if (rudeStrikes === 1) {
+              page.style.backgroundImage = "url('/tesla_surprised.jpg')";
+            } else if (rudeStrikes === 2) {
+              page.style.backgroundImage = "url('/tesla_angry.jpg')";
+            } else if (rudeStrikes >= 3) {
+              page.style.backgroundImage = "url('/tesla_left.png')";
+            } else {
+              page.style.backgroundImage = "url('/background.png')";
+            }
           }
 
           function showMessage(text, sender = 'user', source = null) {
@@ -246,7 +484,6 @@ function TextBoxPage() {
             msg.style.border = isTesla ? '1px solid #29b6f6' : 'none';
             msg.style.wordWrap = 'break-word';
 
-            // Source reference under factual replies (FR-09). Only https links are used.
             if (source && typeof source.url === 'string' && source.url.startsWith('https://')) {
               const link = document.createElement('a');
               link.href = source.url;
@@ -274,7 +511,6 @@ function TextBoxPage() {
             }
           }
 
-          // Suggested next topics as clickable buttons (FR-02, FR-03, FR-05)
           function showFollowUps(followUps) {
             clearFollowUps();
             if (!Array.isArray(followUps) || followUps.length === 0) return;
@@ -311,86 +547,97 @@ function TextBoxPage() {
             }
           }
 
-          // Sends typed text ({ message }) or a clicked suggestion ({ nodeId })
-          
-async function send(payload, displayText) {
-  clearFollowUps();
-  showMessage(displayText, 'user');
+          async function send(payload, displayText) {
+            clearFollowUps();
+            showMessage(displayText, 'user');
 
-  try {
-    const res = await fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
+            try {
+              const res = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+              });
 
-    if (!res.ok) {
-      const errorData = await res.json().catch(() => ({}));
-      console.error('Server error:', res.status, errorData);
+              if (!res.ok) {
+                const errorData = await res.json().catch(() => ({}));
+                console.error('Server error:', res.status, errorData);
+                showMessage(
+                  errorData.error || 'The server could not process your message.',
+                  'tesla'
+                );
+                return;
+              }
 
-      showMessage(
-        errorData.error || 'The server could not process your message.',
-        'tesla'
-      );
-      return;
-    }
+              const data = await res.json();
+              applyBackgroundFromStrikes(data.rudeStrikes ?? 0);
 
-    const data = await res.json();
+              if (data && data.reply) {
+                showMessage(data.reply, 'tesla', data.source);
+                showFollowUps(data.followUps);
+              }
+            } catch (err) {
+              console.error('Fetch failed:', err);
+              showMessage(
+                'I am having difficulty responding at the moment. Please try again.',
+                'tesla'
+              );
+            }
+          }
 
-    // Change Tesla's background depending on his patience
-    // Change Tesla's background depending on his patience
-  const page = document.getElementById("chat-page");
+          async function initPage() {
+            try {
+              const meRes = await fetch('/api/me');
+              if (meRes.ok) {
+                const me = await meRes.json();
+                if (me && me.user) {
+                  userBadge.textContent = 'Signed in as ' + me.user.username;
+                  loginBtn.textContent = 'Account';
+                  logoutBtn.style.display = 'inline-block';
+                } else {
+                  userBadge.textContent = 'Guest session (unsaved)';
+                  loginBtn.textContent = 'Login';
+                  logoutBtn.style.display = 'none';
+                }
+              }
+            } catch (err) {
+              console.error('Failed to check session:', err);
+            }
 
-  if (page) {
-    if (data.rudeStrikes === 1) {
-      page.style.backgroundImage = "url('/tesla_surprised.jpg')";
-    } else if (data.rudeStrikes === 2) {
-      page.style.backgroundImage = "url('/tesla_angry.jpg')";
-    } else if (data.rudeStrikes >= 3) {
-      page.style.backgroundImage = "url('/tesla_left.png')";
-    } else {
-      // Return to normal when Tesla has been forgiven
-      page.style.backgroundImage = "url('/background.png')";
-    }
-  }
-    // Display Tesla's response ONCE
-    if (data && data.reply) {
-      showMessage(data.reply, 'tesla', data.source);
-      showFollowUps(data.followUps);
-    }
-
-  } catch (err) {
-    console.error('Fetch failed:', err);
-
-    showMessage(
-      'I am having difficulty responding at the moment. Please try again.',
-      'tesla'
-    );
-  }
-}
-
-
-          fetch('/api/history')
-            .then((res) => {
+            try {
+              const res = await fetch('/api/history');
               if (!res.ok) throw new Error('History HTTP ' + res.status);
-              return res.json();
-            })
-            .then((messages) => {
-              if (!Array.isArray(messages)) return;
+              const data = await res.json();
+              const messages = Array.isArray(data) ? data : (data.messages || []);
+              const rudeStrikes = Array.isArray(data) ? 0 : (data.rudeStrikes ?? 0);
+
               historyBox.innerHTML = '';
               chipBox = null;
+              applyBackgroundFromStrikes(rudeStrikes);
               messages.forEach((m) => showMessage(m.text, m.sender || 'user', m.source));
               const last = messages[messages.length - 1];
               if (last && last.sender === 'tesla') showFollowUps(last.followUps);
               scrollToBottom();
-            })
-            .catch((err) => {
+            } catch (err) {
               console.error('Failed to load history:', err);
-            });
+            }
+          }
+
+          initPage();
 
           if (loginBtn) {
             loginBtn.addEventListener('click', () => {
               window.location.href = '/login';
+            });
+          }
+
+          if (logoutBtn) {
+            logoutBtn.addEventListener('click', async () => {
+              try {
+                await fetch('/api/logout', { method: 'POST' });
+                window.location.reload();
+              } catch (err) {
+                console.error('Logout failed:', err);
+              }
             });
           }
 
@@ -402,13 +649,7 @@ async function send(payload, displayText) {
                 return;
               }
               const data = await res.json();
-
-              // Reset Tesla's background for the new conversation
-              const page = document.getElementById('chat-page');
-              if (page) {
-                 page.style.backgroundImage = "url('/background.png')";
-              }
-
+              applyBackgroundFromStrikes(0);
               historyBox.innerHTML = '';
               chipBox = null;
               if (data && data.greeting) {
@@ -499,7 +740,7 @@ function LoginPage() {
             id: "login-username",
             name: "login",
             type: "text",
-            placeholder: "Enter username or email",
+            placeholder: "Enter username",
             autoComplete: "username",
             required: true,
             style: {
@@ -525,7 +766,7 @@ function LoginPage() {
             id: "login-password",
             name: "password",
             type: "password",
-            placeholder: "Enter password",
+            placeholder: "Min 6 chars & 1 number",
             autoComplete: "current-password",
             required: true,
             style: {
@@ -540,23 +781,52 @@ function LoginPage() {
           })
         ),
         React.createElement(
-          "button",
+          "div",
           {
-            id: "login-submit-btn",
-            type: "submit",
             style: {
-              height: "44px",
-              marginTop: "4px",
-              fontSize: "15px",
-              fontWeight: "bold",
-              cursor: "pointer",
-              color: "#ffffff",
-              backgroundColor: "#29b6f6",
-              border: "none",
-              borderRadius: "12px"
+              display: "flex",
+              gap: "10px",
+              marginTop: "4px"
             }
           },
-          "Sign In"
+          React.createElement(
+            "button",
+            {
+              id: "login-submit-btn",
+              type: "submit",
+              style: {
+                flex: 1,
+                height: "44px",
+                fontSize: "15px",
+                fontWeight: "bold",
+                cursor: "pointer",
+                color: "#ffffff",
+                backgroundColor: "#29b6f6",
+                border: "none",
+                borderRadius: "12px"
+              }
+            },
+            "Sign In"
+          ),
+          React.createElement(
+            "button",
+            {
+              id: "register-btn",
+              type: "button",
+              style: {
+                flex: 1,
+                height: "44px",
+                fontSize: "15px",
+                fontWeight: "bold",
+                cursor: "pointer",
+                color: "#ffffff",
+                backgroundColor: "rgba(24, 168, 197, 0.35)",
+                border: "2px solid #29b6f6",
+                borderRadius: "12px"
+              }
+            },
+            "Create Account"
+          )
         )
       ),
       React.createElement("div", {
@@ -590,29 +860,60 @@ function LoginPage() {
           const loginForm = document.getElementById('login-form');
           const usernameInput = document.getElementById('login-username');
           const passwordInput = document.getElementById('login-password');
+          const registerBtn = document.getElementById('register-btn');
           const statusBox = document.getElementById('login-status');
+
+          function validateClient(username, password) {
+            if (!username || !password) {
+              return 'Please enter both username and password.';
+            }
+            if (password.length < 6) {
+              return 'Password must be at least 6 characters long.';
+            }
+            if (!/\\d/.test(password)) {
+              return 'Password must include at least 1 number.';
+            }
+            return null;
+          }
+
+          async function submitAuth(endpoint) {
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value;
+            const errMsg = validateClient(username, password);
+            if (errMsg) {
+              statusBox.textContent = errMsg;
+              return;
+            }
+
+            statusBox.textContent = 'Please wait...';
+            try {
+              const res = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+              });
+              const data = await res.json().catch(() => ({}));
+              if (!res.ok) {
+                statusBox.textContent = data.error || 'Authentication failed.';
+                return;
+              }
+              window.location.href = '/';
+            } catch (err) {
+              console.error('Auth error:', err);
+              statusBox.textContent = 'Network error. Please try again.';
+            }
+          }
 
           if (loginForm) {
             loginForm.addEventListener('submit', (e) => {
               e.preventDefault();
-              const username = usernameInput.value.trim();
-              const password = passwordInput.value;
-              const passwordLength = password.length;
-              const regex = /[^A-Za-z0-9]/ ;
+              submitAuth('/api/login');
+            });
+          }
 
-              if (!username || !password) {
-                statusBox.textContent = 'Please enter both login and password.';
-                return;
-              }
-              else if (passwordLength < 8) {
-                statusBox.textContent = 'Ensure password is more than 8 characters.'; 
-                return;
-              }
-              else if (!(regex.test(password))) {
-                statusBox.textContent = 'Ensure password contains a special character.'; 
-                return;
-              }
-              statusBox.textContent = 'Signed in as ' + username + ' (demo mode).';
+          if (registerBtn) {
+            registerBtn.addEventListener('click', () => {
+              submitAuth('/api/register');
             });
           }
         `.replace(/<\//g, "<\\/")
@@ -621,7 +922,6 @@ function LoginPage() {
   );
 }
 
-// Wraps the React output in a full HTML document (doctype, lang, viewport, title, global CSS)
 function renderPage(Component = TextBoxPage, title = "Nikola Tesla - Interactive Conversation") {
   const body = renderToString(React.createElement(Component));
   return `<!DOCTYPE html>
@@ -636,103 +936,127 @@ function renderPage(Component = TextBoxPage, title = "Nikola Tesla - Interactive
 </html>`;
 }
 
-function enqueueWrite(fn) {
-  const next = writeQueue.then(fn, fn);
-  writeQueue = next.catch(() => {});
-  return next;
-}
-
-function loadHistorySafe() {
-  if (!fs.existsSync(HISTORY_FILE)) {
-    fs.writeFileSync(HISTORY_FILE, "[]", "utf-8");
-    return [];
-  }
-  const raw = fs.readFileSync(HISTORY_FILE, "utf-8").trim();
-  if (!raw) {
-    fs.writeFileSync(HISTORY_FILE, "[]", "utf-8");
-    return [];
-  }
-  try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    fs.writeFileSync(HISTORY_FILE, "[]", "utf-8");
-    return [];
-  }
-}
-
-function saveHistory(messages) {
-  fs.writeFileSync(HISTORY_FILE, JSON.stringify(messages, null, 2), "utf-8");
-}
-
-// What is stored in the history file for one of Tesla's messages
-function botEntryFrom(result) {
-  return {
-    sender: "tesla",
-    text: result.reply,
-    nodeId: result.nodeId ?? null,
-    followUps: Array.isArray(result.followUps) ? result.followUps : [],
-    source: result.source ?? null
-  };
-}
-
-// Starts a fresh conversation: new state, greeting saved as the only message
-function beginNewConversation() {
-  const start = startConversation();
-  sessionState = start.state;
-  const messages = [botEntryFrom(start)];
-  saveHistory(messages);
-  return { start, messages };
-}
-
-// gets the text box
 app.get("/", (req, res) => {
   res.send(renderPage(TextBoxPage, "Nikola Tesla - Interactive Conversation"));
 });
 
-// creates the text box
 app.get("/chat", (req, res) => {
   res.send(renderPage(TextBoxPage, "Nikola Tesla - Interactive Conversation"));
 });
 
-// login page
 app.get("/login", (req, res) => {
   res.send(renderPage(LoginPage, "Login - Nikola Tesla"));
 });
 
-// gets the chat history (starts a conversation if the history is empty)
+app.get("/api/me", (req, res) => {
+  res.json({ user: req.user });
+});
+
+app.post("/api/register", async (req, res) => {
+  try {
+    const rawUsername = typeof req.body?.username === "string" ? req.body.username.trim() : "";
+    const password = typeof req.body?.password === "string" ? req.body.password : "";
+
+    if (!rawUsername) {
+      return res.status(400).json({ error: "Username is required." });
+    }
+    const pwError = validatePassword(password);
+    if (pwError) {
+      return res.status(400).json({ error: pwError });
+    }
+
+    const result = await enqueueWrite(() => {
+      const users = loadUsersSafe();
+      const exists = users.some((u) => u.username.toLowerCase() === rawUsername.toLowerCase());
+      if (exists) {
+        return { conflict: true };
+      }
+      const user = {
+        id: crypto.randomUUID(),
+        username: rawUsername,
+        passwordHash: hashPassword(password),
+        createdAt: new Date().toISOString()
+      };
+      users.push(user);
+      saveUsers(users);
+      loadUserChatSafe(user.id);
+      return { user };
+    });
+
+    if (result.conflict) {
+      return res.status(409).json({ error: "That username is already taken." });
+    }
+
+    setSessionCookie(res, result.user.id);
+    res.status(201).json({ user: { id: result.user.id, username: result.user.username } });
+  } catch (err) {
+    console.error("Register error:", err);
+    res.status(500).json({ error: "Could not create account." });
+  }
+});
+
+app.post("/api/login", async (req, res) => {
+  try {
+    const rawUsername = typeof req.body?.username === "string" ? req.body.username.trim() : "";
+    const password = typeof req.body?.password === "string" ? req.body.password : "";
+
+    if (!rawUsername || !password) {
+      return res.status(400).json({ error: "Please enter both username and password." });
+    }
+
+    const users = loadUsersSafe();
+    const user = users.find((u) => u.username.toLowerCase() === rawUsername.toLowerCase());
+    if (!user || !verifyPassword(password, user.passwordHash)) {
+      return res.status(401).json({ error: "Invalid username or password." });
+    }
+
+    setSessionCookie(res, user.id);
+    res.json({ user: { id: user.id, username: user.username } });
+  } catch (err) {
+    console.error("Login error:", err);
+    res.status(500).json({ error: "Login failed." });
+  }
+});
+
+app.post("/api/logout", (req, res) => {
+  clearSessionCookie(res);
+  res.json({ ok: true });
+});
+
+// Guest returns in-memory session messages; logged-in user loads persisted account history.
 app.get("/api/history", async (req, res) => {
   try {
-    const messages = await enqueueWrite(() => {
-      let current = loadHistorySafe();
-      if (current.length === 0) {
-        current = beginNewConversation().messages;
-      }
-      return current;
+    if (!req.user) {
+      const guest = ensureGuestChat();
+      return res.json({
+        messages: guest.messages,
+        rudeStrikes: guest.state?.rudeStrikes ?? 0,
+        persisted: false
+      });
+    }
+
+    const data = await enqueueWrite(() => loadUserChatSafe(req.user.id));
+    res.json({
+      messages: data.messages,
+      rudeStrikes: data.state?.rudeStrikes ?? 0,
+      persisted: true
     });
-    res.json(messages);
   } catch (err) {
     console.error("History read error:", err);
     res.status(500).json({ error: "Could not read chat history" });
   }
 });
 
-// Accepts either { message: "typed text" } or { nodeId: "tesla-coil" } (a clicked suggestion)
 app.post("/api/chat", async (req, res) => {
   try {
     const { message, nodeId } = req.body ?? {};
-    let result;
     let userText;
 
     if (nodeId !== undefined) {
       if (typeof nodeId !== "string" || !NODE_ID_PATTERN.test(nodeId)) {
         return res.status(400).json({ error: "Invalid conversation choice." });
       }
-      result = respondToNode(nodeId, sessionState);
-      if (!result) {
-        return res.status(400).json({ error: "Unknown conversation choice." });
-      }
-      userText = result.choiceLabel ?? nodeId;
+      userText = nodeId;
     } else {
       userText = typeof message === "string" ? message.trim() : "";
       if (!userText) {
@@ -741,26 +1065,28 @@ app.post("/api/chat", async (req, res) => {
       if (userText.length > MAX_MESSAGE_LENGTH) {
         return res.status(400).json({ error: `Message is too long (max ${MAX_MESSAGE_LENGTH} characters).` });
       }
-      result = respond(userText, sessionState);
     }
 
-    if (!result || typeof result.reply !== "string") {
-      return res.status(500).json({ error: "Engine returned an invalid response." });
-    }
+    // Guest mode: keep in memory only (not saved beyond session).
+    if (!req.user) {
+      const guest = ensureGuestChat();
+      const result = nodeId !== undefined
+        ? respondToNode(nodeId, guest.state)
+        : respond(userText, guest.state);
 
-    const payload = await enqueueWrite(() => {
-      if (result.state !== undefined) {
-        sessionState = result.state;
+      if (!result || typeof result.reply !== "string") {
+        return res.status(500).json({ error: "Engine returned an invalid response." });
       }
 
-      const userEntry = { sender: "user", text: userText };
+      const displayUserText = nodeId !== undefined ? (result.choiceLabel ?? nodeId) : userText;
+      if (result.state !== undefined) {
+        guestState = result.state;
+      }
+      const userEntry = { sender: "user", text: displayUserText };
       const botEntry = botEntryFrom(result);
+      guestMessages.push(userEntry, botEntry);
 
-      const history = loadHistorySafe();
-      history.push(userEntry, botEntry);
-      saveHistory(history);
-
-      return {
+      return res.status(201).json({
         reply: result.reply,
         nodeId: result.nodeId ?? null,
         followUps: Array.isArray(result.followUps) ? result.followUps : [],
@@ -769,10 +1095,47 @@ app.post("/api/chat", async (req, res) => {
         rudeStrikes: result.state?.rudeStrikes ?? 0,
         userEntry,
         botEntry
+      });
+    }
+
+    // Logged-in mode: load, update, and persist to user's account chat file.
+    const payload = await enqueueWrite(() => {
+      const current = loadUserChatSafe(req.user.id);
+      const result = nodeId !== undefined
+        ? respondToNode(nodeId, current.state)
+        : respond(userText, current.state);
+
+      if (!result || typeof result.reply !== "string") {
+        return { error: "Engine returned an invalid response.", status: 500 };
+      }
+
+      const displayUserText = nodeId !== undefined ? (result.choiceLabel ?? nodeId) : userText;
+      const nextState = result.state !== undefined ? result.state : current.state;
+      const userEntry = { sender: "user", text: displayUserText };
+      const botEntry = botEntryFrom(result);
+      const nextMessages = [...current.messages, userEntry, botEntry];
+
+      saveUserChat(req.user.id, nextState, nextMessages);
+
+      return {
+        status: 201,
+        body: {
+          reply: result.reply,
+          nodeId: result.nodeId ?? null,
+          followUps: Array.isArray(result.followUps) ? result.followUps : [],
+          source: result.source ?? null,
+          ended: Boolean(result.ended),
+          rudeStrikes: nextState?.rudeStrikes ?? 0,
+          userEntry,
+          botEntry
+        }
       };
     });
 
-    res.status(201).json(payload);
+    if (payload.error) {
+      return res.status(payload.status).json({ error: payload.error });
+    }
+    res.status(payload.status).json(payload.body);
   } catch (err) {
     console.error("Chat route error:", err);
     res.status(500).json({ error: "Failed to process chat message" });
@@ -781,8 +1144,30 @@ app.post("/api/chat", async (req, res) => {
 
 app.post("/api/new-chat", async (req, res) => {
   try {
-    const { start, messages } = await enqueueWrite(() => beginNewConversation());
-    res.status(201).json({ greeting: start.reply, followUps: start.followUps ?? [], messages });
+    const start = startConversation();
+    const greetingEntry = botEntryFrom(start);
+
+    if (!req.user) {
+      guestState = start.state;
+      guestMessages = [greetingEntry];
+      return res.status(201).json({
+        greeting: start.reply,
+        followUps: start.followUps ?? [],
+        messages: guestMessages
+      });
+    }
+
+    const messages = await enqueueWrite(() => {
+      const nextMessages = [greetingEntry];
+      saveUserChat(req.user.id, start.state, nextMessages);
+      return nextMessages;
+    });
+
+    res.status(201).json({
+      greeting: start.reply,
+      followUps: start.followUps ?? [],
+      messages
+    });
   } catch (err) {
     console.error("New chat error:", err);
     res.status(500).json({ error: "Failed to start new conversation" });
@@ -790,5 +1175,6 @@ app.post("/api/new-chat", async (req, res) => {
 });
 
 app.listen(PORT, () => {
+  ensureStorageDirs();
   console.log(`Tesla Bot running at http://localhost:${PORT}`);
 });
