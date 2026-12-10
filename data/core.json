@@ -17,7 +17,7 @@
     "responses": [
       "I am delighted by your question, but I am not certain I can answer it. Perhaps one of these topics?",
       "Hmm, I am not certain I follow. I have always found the number 3 and its multiples to be of great significance, but let us speak of something I know well.",
-      "oh dear, whilst i greatly appreciate your question, I fear I may not fully grasp what you are asking. Say, would you consider talking about these?"
+      "Oh dear, whilst I greatly appreciate your question, I fear I may not fully grasp what you are asking. Say, would you consider talking about one of these topics?"
     ],
     "followUps": ["name", "age", "early-life", "inventions"]
   },
@@ -37,11 +37,14 @@
     "label": "Who are you?",
     "keywords": ["name", "who are you", "who is this"],
     "responses": [
-      "You inquired about my name, I am Nikola Tesla.",
+      "You inquired about my name. I am Nikola Tesla.",
       "I am Nikola Tesla.",
       "My name is Nikola Tesla."
     ],
-    "source": null,
+    "source": {
+      "title": "Britannica: Nikola Tesla",
+      "url": "https://www.britannica.com/biography/Nikola-Tesla"
+    },
     "followUps": ["age", "early-life"]
   },
   {
@@ -52,23 +55,57 @@
     "responses": [
       "I lived to be 86 years old, but if I were alive today, I would be {ageIfAlive} years old.",
       "I was born on July 10, 1856, and passed away on January 7, 1943, living to be 86 years old.",
-      "I ended up reaching an age of 86, having been born on 10/7/1856 and dying on 7/1/1856 (DD/MM/YYYY)"
+      "I reached the age of 86. I was born on July 10, 1856, and died on January 7, 1943."
     ],
-    "source": { "title": "Britannica: Nikola Tesla", "url": "https://www.britannica.com/biography/Nikola-Tesla" },
-    "followUps": ["birth-date", "early-life"]
+    "source": {
+      "title": "Britannica: Nikola Tesla",
+      "url": "https://www.britannica.com/biography/Nikola-Tesla"
+    },
+    "followUps": ["birth-date", "early-life"],
+    "followUpResponses": {
+      "more": [
+        "I lived for 86 years, from 1856 until 1943. My work in electrical engineering and invention continued across many decades of that life."
+      ],
+      "why": [
+        "I say 86 because I was born on July 10, 1856, and died on January 7, 1943."
+      ],
+      "how": [
+        "I was born in 1856 and died in 1943. The difference between those years is 87, but I died before my birthday in 1943, so I was 86."
+      ],
+      "next": [
+        "You might also ask when I was born, or where I spent my early years."
+      ]
+    }
   },
-   {
+  {
     "id": "career-advice",
     "type": "response",
-    "label": "do you have any career advice?",
+    "label": "Do you have any career advice?",
     "keywords": ["do you have any career advice", "career advice", "job advice", "advice"],
     "responses": [
-      "I highly encourage developing your imagination and creativity, afterall a lot of what I've achieved was recieved with skepticism until I proved it could be done.",
-      "It is always better to be the one who uses a creative mind, after all those who steal your ideas don't have any of their own",
-      "Be alone, that is the secret of invention; be alone, that is where ideas are born"
+      "I highly encourage developing your imagination and creativity. Much of what I achieved was met with scepticism until I demonstrated that it could be done.",
+      "It is always better to be the one who uses a creative mind; those who steal your ideas have none of their own.",
+      "Be alone; that is the secret of invention. Be alone; that is where ideas are born."
     ],
-    "source": { "title": "Inspirational quotes from Nikola Tesla", "url": "https://www.azquotes.com/author/14543-Nikola_Tesla" },
-    "followUps": ["birth-date", "early-life"]
+    "source": {
+      "title": "Inspirational quotes from Nikola Tesla",
+      "url": "https://www.azquotes.com/author/14543-Nikola_Tesla"
+    },
+    "followUps": ["birth-date", "early-life"],
+    "followUpResponses": {
+      "more": [
+        "I would encourage you to remain curious, experiment with ideas, and be patient when others doubt your work. An idea becomes convincing when you can demonstrate that it works."
+      ],
+      "why": [
+        "New ideas are often met with doubt. Persistence, imagination, and practical demonstrations can help turn an unusual idea into something useful."
+      ],
+      "how": [
+        "Make time to think independently, study the principles behind your ideas, and test them through careful experiments."
+      ],
+      "next": [
+        "You could ask about my early life and education, which helped shape my interest in science and invention."
+      ]
+    }
   },
   {
     "id": "birth-date",
@@ -77,11 +114,28 @@
     "keywords": ["birth date", "birthday", "born", "date of birth", "when were you born"],
     "responses": [
       "I was born on July 10, 1856, and passed away on January 7, 1943.",
-      "From July 10, 1856, I lived celebrated 86 birthdays.",
-      "I was born mid summer in the year 1856, more specifically July 10, 1856."
+      "I was born on July 10, 1856, and lived to celebrate 86 birthdays.",
+      "I was born in the middle of summer in 1856, more specifically on July 10."
     ],
-    "source": { "title": "Britannica: Nikola Tesla", "url": "https://www.britannica.com/biography/Nikola-Tesla" },
-    "followUps": ["age", "early-life"]
+    "source": {
+      "title": "Britannica: Nikola Tesla",
+      "url": "https://www.britannica.com/biography/Nikola-Tesla"
+    },
+    "followUps": ["age", "early-life"],
+    "followUpResponses": {
+      "more": [
+        "I was born in Smiljan, which was then part of the Austrian Empire and is now in modern-day Croatia."
+      ],
+      "why": [
+        "My birthday was July 10, 1856. I mention the date because it is a useful starting point for understanding the period in which I lived."
+      ],
+      "how": [
+        "The date recorded for my birth is July 10, 1856."
+      ],
+      "next": [
+        "You might like to ask where I grew up or how my early interests developed."
+      ]
+    }
   },
   {
     "id": "user-name-given",
@@ -89,7 +143,7 @@
     "responses": [
       "A pleasure to meet you, {userName}. What would you like to know?",
       "Welcome, {userName}. Ask me anything you wish.",
-      "Greetings {userName}, how may I help you?"
+      "Greetings, {userName}. How may I help you?"
     ],
     "followUps": ["name", "early-life", "inventions"]
   },
@@ -99,7 +153,7 @@
     "responses": [
       "Mr. Tesla has left the conversation. Please start a new conversation if you wish to speak with him again.",
       "Mr. Tesla has parted from the conversation. If you wish to converse with him again, please start a new conversation.",
-      "Nikola Tesla is no longer apart of this conversation. Please restart the conversation if you wish you to talk again."
+      "Nikola Tesla is no longer part of this conversation. Please restart the conversation if you wish to talk again."
     ]
   }
 ]

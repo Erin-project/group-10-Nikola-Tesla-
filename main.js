@@ -23,6 +23,18 @@ const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toSt
 let guestState = createState();
 let guestMessages = [];
 
+
+// Start each server run with a clean chat history
+fs.writeFileSync(
+  path.join(process.cwd(), "chat_history.json"),
+  JSON.stringify([], null, 2),
+  "utf8"
+);
+
+
+// TEMPORARY: one shared conversation state (name, rude-strike count, ended flag).
+// Step 6 replaces this, and chat_history.json, with per-conversation storage.
+let sessionState = createState();
 let writeQueue = Promise.resolve();
 
 const app = express();
