@@ -14,6 +14,15 @@ const PORT = process.env.PORT || 3000;
 const MAX_MESSAGE_LENGTH = 500;
 const NODE_ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
+
+// Start each server run with a clean chat history
+fs.writeFileSync(
+  path.join(process.cwd(), "chat_history.json"),
+  JSON.stringify([], null, 2),
+  "utf8"
+);
+
+
 // TEMPORARY: one shared conversation state (name, rude-strike count, ended flag).
 // Step 6 replaces this, and chat_history.json, with per-conversation storage.
 let sessionState = createState();
