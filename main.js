@@ -597,8 +597,13 @@ function LoginPage() {
               e.preventDefault();
               const username = usernameInput.value.trim();
               const password = passwordInput.value;
+              const passwordLength = password.length;
               if (!username || !password) {
                 statusBox.textContent = 'Please enter both login and password.';
+                return;
+              }
+              else if (passwordLength < 8) {
+                statusBox.textContent = 'Ensure password is more than 8 characters.'; 
                 return;
               }
               statusBox.textContent = 'Signed in as ' + username + ' (demo mode).';
