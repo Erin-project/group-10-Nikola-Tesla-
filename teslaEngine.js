@@ -100,6 +100,41 @@ export function createEngine(entries, { rng = Math.random, now = () => new Date(
     return best.length > 0 ? pick(best).node : null;
   }
 
+
+  // Splits a message into smaller conversational parts so Tesla can
+  // recognise multiple questions or statements in one message.
+  function splitIntoClauses(text) {
+    return normalise(text)
+      .split(/[,;.!?]+|\b(?:and also|also)\b/)
+      .map((part) => part.trim())
+      .filter(Boolean);
+  }
+
+  // Recognises everyday conversation that may not exist in the JSON data.
+  function getSocialResponse(text) {
+    if (
+      /\bhow are you\b|\bhow are you doing\b|\bhow is your day\b|\bhows your day\b|\bhow has your day been\b/.test(text)
+    ) {
+      return "I am quite well, thank you for asking. I have always found that an interesting problem or a new idea makes for a splendid day.";
+    }
+
+    if (/\bthank you\b|\bthanks\b|\bthx\b/.test(text)) {
+      return "You are most welcome. It is always a pleasure to share ideas and knowledge.";
+    }
+
+    if (/\bnice to meet you\b|\bpleased to meet you\b/.test(text)) {
+      return "The pleasure is mine. I am delighted to make your acquaintance.";
+    }
+
+    if (/\bhow are things\b|\bhow is it going\b|\bhows it going\b/.test(text)) {
+      return "Things are going quite well, thank you. There is always something new to think about!";
+    }
+
+    return null;
+  }
+
+
+
   function replyFromNode(node, state) {
     const next = { ...state, lastNodeId: node.id };
     let text;
@@ -120,47 +155,143 @@ export function createEngine(entries, { rng = Math.random, now = () => new Date(
     return build(node, pick(node.responses), state);
   }
 
-  // Free-text input from the user
+  
+  // Free-text input from the user.
+  // Supports multiple questions, statements and everyday conversation.
   function respond(userText, state = createState()) {
-  const normalisedText = normalise(userText);
+    const normalisedText = normalise(userText);
 
-  // Once Tesla has ended the conversation, only a new conversation can reset him.
-  if (state.ended) return endedReply(state);
+    // Once Tesla has ended the conversation, only a new conversation resets him.
+    if (state.ended) {
+      return endedReply(state);
+    }
 
-  // Apologies can reset Tesla after the first or second strike.
-  const isApology =
-    /\b(sorry|apologise|apologize|my bad|forgive me|i apologise|i apologize)\b/.test(normalisedText);
+    // Apologies reset Tesla after the first or second strike.
+    const isApology =
+      /\b(sorry|apologise|apologize|my bad|forgive me|i apologise|i apologize)\b/.test(normalisedText);
 
-  if (isApology && state.rudeStrikes > 0) {
-    const nextState = {
-      ...state,
-      lastNodeId: "apology",
-      rudeStrikes: 0,
-      ended: false
-    };
+    if (isApology && state.rudeStrikes > 0) {
+      const nextState = {
+        ...state,
+        lastNodeId: "apology",
+        rudeStrikes: 0,
+        ended: false
+      };
 
-    const apologyNode = {
-      id: "apology",
+      const apologyNode = {
+        id: "apology",
+        type: "response",
+        followUps: []
+      };
+
+      return build(
+        apologyNode,
+        "I appreciate your apology. Let us put that behind us and return to a more pleasant conversation.",
+        nextState
+      );
+    }
+
+    const responses = [];
+    const matchedNodeIds = new Set();
+    let nextState = { ...state };
+
+    // Recognise the user's name.
+    const nameMatch = NAME_PATTERN.exec(userText);
+
+    if (nameMatch && nodes.has("user-name-given")) {
+      const name =
+        nameMatch[1][0].toUpperCase() +
+        nameMatch[1].slice(1).toLowerCase();
+
+      nextState.userName = name;
+
+      const nameNode = nodes.get("user-name-given");
+      const nameResult = replyFromNode(nameNode, nextState);
+
+      nextState = nameResult.state;
+      responses.push(nameResult.reply);
+      matchedNodeIds.add(nameNode.id);
+    }
+
+    // Break the message into clauses and process each independently.
+    const clauses = splitIntoClauses(userText);
+
+    for (const clause of clauses) {
+      if (responses.length >= 3) break;
+
+      // Recognise everyday social conversation.
+      const socialReply = getSocialResponse(clause);
+
+      if (socialReply && !responses.includes(socialReply)) {
+        responses.push(socialReply);
+      }
+
+      // Find the best matching topic for this part of the message.
+      const node = findBestNode(clause);
+
+      if (!node || matchedNodeIds.has(node.id)) {
+        continue;
+      }
+
+      // Do not let a message containing rude language bypass Tesla's
+      // existing escalating-response system.
+      if (node.escalating) {
+        return replyFromNode(node, nextState);
+      }
+
+      // Avoid repeating the same topic if the user mentions it twice.
+      matchedNodeIds.add(node.id);
+
+      const result = replyFromNode(node, nextState);
+
+      nextState = result.state;
+      responses.push(result.reply);
+
+      if (nextState.ended) break;
+    }
+
+    // If nothing was recognised, use the existing fallback response.
+    if (responses.length === 0) {
+      const fallback =
+        findBestNode(normalisedText) ??
+        nodes.get("fallback") ??
+        FALLBACK_NODE;
+
+      return replyFromNode(fallback, nextState);
+    }
+
+    // Combine the individual answers into one natural response.
+    const combinedReply = responses.join(" ");
+
+    // Collect follow-up suggestions from the matched topics.
+    const followUps = [];
+    const addedFollowUps = new Set();
+
+    for (const nodeId of matchedNodeIds) {
+      const node = nodes.get(nodeId);
+      if (!node) continue;
+
+      for (const followUp of followUpsFor(node)) {
+        if (!addedFollowUps.has(followUp.id)) {
+          followUps.push(followUp);
+          addedFollowUps.add(followUp.id);
+        }
+      }
+    }
+
+    return {
+      reply: fill(combinedReply, nextState),
+      nodeId: matchedNodeIds.size === 1
+        ? [...matchedNodeIds][0]
+        : "multiple-topics",
       type: "response",
-      followUps: []
+      followUps: nextState.ended ? [] : followUps.slice(0, 5),
+      source: null,
+      ended: nextState.ended,
+      state: nextState
     };
-
-    return build(
-      apologyNode,
-      "I appreciate your apology. Let us put that behind us and return to a more pleasant conversation.",
-      nextState
-    );
   }
 
-  const nameMatch = NAME_PATTERN.exec(userText);
-  if (nameMatch && nodes.has("user-name-given")) {
-    const name = nameMatch[1][0].toUpperCase() + nameMatch[1].slice(1).toLowerCase();
-    return replyFromNode(nodes.get("user-name-given"), { ...state, userName: name });
-  }
-
-  const node = findBestNode(normalisedText);
-  return replyFromNode(node ?? nodes.get("fallback") ?? FALLBACK_NODE, state);
-}
 
   // A button the user clicked (a follow-up suggestion). Returns null for an unknown
   // or non-selectable id so the API can answer with a 400.
