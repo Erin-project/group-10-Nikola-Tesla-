@@ -19,7 +19,7 @@
       "Hmm, I am not certain I follow. I have always found the number 3 and its multiples to be of great significance, but let us speak of something I know well.",
       "Oh dear, whilst I greatly appreciate your question, I fear I may not fully grasp what you are asking. Say, would you consider talking about one of these topics?"
     ],
-    "followUps": ["name", "age", "early-life", "inventions"]
+    "followUps": ["name", "age", "early-life", "inventions", "war-of-currents"]
   },
   {
     "id": "farewell",

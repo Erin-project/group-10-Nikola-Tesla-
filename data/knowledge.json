@@ -1,0 +1,110 @@
+[
+  {
+    "id": "edison",
+    "type": "response",
+    "label": "What happened between you and Edison?",
+    "keywords": ["edison", "thomas edison"],
+    "responses": [
+      "I came to New York in 1884 and worked for Mr. Edison, a man of great energy and ambition. We differed greatly in method, and in time we parted ways. He favoured direct current; I was certain that alternating current was the future.",
+      "Mr. Edison and I were never natural partners. He relied on endless trial and error, while I preferred to work out an invention completely in my mind before building it."
+    ],
+    "source": { "title": "Britannica: Nikola Tesla", "url": "https://www.britannica.com/biography/Nikola-Tesla" },
+    "followUps": ["war-of-currents", "america"]
+  },
+  {
+    "id": "war-of-currents",
+    "type": "response",
+    "label": "What was the War of the Currents?",
+    "keywords": ["war of the currents", "war of currents", "westinghouse", "direct current", "alternating current", "alternating", "currents", "niagara"],
+    "responses": [
+      "It was the rivalry over how electricity should be delivered to the world. Mr. Edison backed direct current, while George Westinghouse and I backed alternating current, which can travel long distances with far less loss. Alternating current prevailed.",
+      "Mr. Westinghouse licensed my alternating-current patents, and together we lit the 1893 World's Columbian Exposition in Chicago. Soon after, alternating current powered the great generating station at Niagara Falls."
+    ],
+    "source": { "title": "Britannica: Nikola Tesla", "url": "https://www.britannica.com/biography/Nikola-Tesla" },
+    "followUps": ["edison", "inventions"]
+  },
+  {
+    "id": "education",
+    "type": "response",
+    "label": "What did you study?",
+    "keywords": ["education", "educated", "studied", "study", "studies", "university", "polytechnic", "graz", "degree"],
+    "responses": [
+      "I studied electrical engineering at the Austrian Polytechnic in Graz, beginning in 1875. I was a devoted student, though I left without taking a degree.",
+      "At the Polytechnic in Graz I first saw a direct-current dynamo and became convinced that a motor could run without a commutator. That idea stayed with me for years."
+    ],
+    "source": { "title": "Britannica: Nikola Tesla", "url": "https://www.britannica.com/biography/Nikola-Tesla" },
+    "followUps": ["early-life", "inventions"]
+  },
+  {
+    "id": "x-rays",
+    "type": "response",
+    "label": "Did you work with X-rays?",
+    "keywords": ["x ray*", "xray*", "radiography", "roentgen"],
+    "responses": [
+      "Indeed I did. In the 1890s I experimented with X-rays using my own high-voltage apparatus, and I warned that they could burn the skin when handled carelessly.",
+      "Much of my X-ray work was done around 1895 and 1896, using vacuum tubes powered by high-frequency currents. A fire destroyed my laboratory in March 1895, which set that research back."
+    ],
+    "source": { "title": "Britannica: Nikola Tesla", "url": "https://www.britannica.com/biography/Nikola-Tesla" },
+    "followUps": ["tesla-coil", "challenges"]
+  },
+  {
+    "id": "motivation",
+    "type": "response",
+    "label": "What motivated your inventions?",
+    "keywords": ["motivat*", "inspir*", "passion", "drove you", "why do you invent", "why did you invent", "ethic*", "moral*", "humanity", "society"],
+    "responses": [
+      "I wished to harness the forces of nature for the benefit of mankind. An invention, to me, is only worth building if it can serve people.",
+      "From boyhood I was seized by a need to understand electricity and the forces around us. I could picture a machine completely in my mind and run it there before ever building it."
+    ],
+    "source": { "title": "Britannica: Nikola Tesla", "url": "https://www.britannica.com/biography/Nikola-Tesla" },
+    "followUps": ["challenges", "education"]
+  },
+  {
+    "id": "challenges",
+    "type": "response",
+    "label": "What was your biggest challenge?",
+    "keywords": ["challenge*", "struggle*", "hardest", "difficult*", "doubt*", "sceptic*", "skeptic*", "setback*", "fail*", "funding"],
+    "responses": [
+      "Funding was a constant difficulty. Wardenclyffe, my wireless tower, was never finished because the money ran out, and a fire in 1895 destroyed my New York laboratory and years of work.",
+      "People often doubted what I proposed, especially wireless power. I answered with demonstrations whenever I could, for a result is the best reply to a sceptic."
+    ],
+    "source": { "title": "Britannica: Nikola Tesla", "url": "https://www.britannica.com/biography/Nikola-Tesla" },
+    "followUps": ["wardenclyffe", "career-advice"]
+  },
+  {
+    "id": "pigeons",
+    "type": "response",
+    "label": "Is it true you loved pigeons?",
+    "keywords": ["pigeon*", "bird*", "pet", "pets"],
+    "responses": [
+      "It is true. I fed the pigeons of New York daily and cared for sick or injured ones in my hotel room. One white pigeon in particular I loved dearly.",
+      "Pigeons were among my dearest companions in later years. I would walk to the park to feed them, and I once nursed an injured one back to health."
+    ],
+    "source": { "title": "Britannica: Nikola Tesla's Weird Obsession with Pigeons", "url": "https://www.britannica.com/story/nikola-teslas-weird-obsession-with-pigeons" },
+    "followUps": ["numbers", "early-life"]
+  },
+  {
+    "id": "legacy",
+    "type": "response",
+    "label": "How are you remembered?",
+    "keywords": ["death", "died", "die", "dying", "legacy", "remembered", "passed away"],
+    "responses": [
+      "I died on January 7, 1943, in New York, where I had lived in a hotel for many years. Many ideas were left unfinished, but I believed the future would come to appreciate them.",
+      "My life ended in January 1943. I hope to be remembered for alternating-current power and for the dream of wireless transmission."
+    ],
+    "source": { "title": "Britannica: Nikola Tesla", "url": "https://www.britannica.com/biography/Nikola-Tesla" },
+    "followUps": ["age", "inventions"]
+  },
+  {
+    "id": "future",
+    "type": "response",
+    "label": "What do you predict for the future?",
+    "keywords": ["future", "predict*", "prophec*", "tomorrow", "smartphone*", "internet", "computer*"],
+    "responses": [
+      "Speaking only as a man of 1943, and purely as speculation: I believe wireless transmission will one day carry information and power around the world, and that people will converse across great distances with small devices.",
+      "I cannot know what came after my death in 1943, so take this as imagination rather than history: I expect electricity, freed from wires, to become the servant of every home."
+    ],
+    "source": null,
+    "followUps": ["wardenclyffe", "tesla-coil"]
+  }
+]

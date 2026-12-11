@@ -14,12 +14,30 @@ export function ageIfAlive(now = new Date()) {
 
 // Per-conversation state. The engine never mutates the state it is given; it returns
 // an updated copy in the result, so the caller decides where to store it.
-export function createState() {
-  return { lastNodeId: null, rudeStrikes: 0, userName: null, ended: false };
-}
+
 
 // "my name is Sarah" / "call me Sarah" -> stores the name for the rest of the chat
 const NAME_PATTERN = /\b(?:my name is|call me)\s+([A-Za-z]{2,20})\b/i;
+
+
+const MAX_PARTS = 4; // most paragraphs combined into one reply
+
+const SOCIAL_RESPONSES = [
+  { pattern: /\bhow are you\b|\bhow are things\b|\bhow have you been\b/,
+    reply: "I am very well, thank you for asking! I hope you are keeping well too." },
+  { pattern: /\bhow is your day\b|\bhows your day\b|\bhow has your day been\b/,
+    reply: "It has been an interesting day, filled with thoughts of electricity and invention! How is yours?" },
+  { pattern: /\bthank you\b|\bthanks\b|\bcheers\b/,
+    reply: "You are most welcome. It is a pleasure to be of assistance." },
+  { pattern: /\bnice to meet you\b|\bpleased to meet you\b/,
+    reply: "The pleasure is mine. I am always glad to meet someone curious about science and invention." },
+  { pattern: /\bwhat are you doing\b|\bwhat have you been doing\b/,
+    reply: "I have been occupied with thoughts of electricity, invention and the possibilities of science." }
+];
+
+export function createState() {
+  return { lastNodeId: null, rudeStrikes: 0, userName: null, ended: false, variants: {} };
+}
 
 // Used only if data/ is missing these entries (the validator warns about that)
 const FALLBACK_NODE = {
@@ -35,6 +53,8 @@ const ENDED_NODE = {
   followUps: []
 };
 
+
+
 // Builds a conversation engine over validated entries.
 //   rng: returns a number in [0, 1) (inject a fixed one in tests)
 //   now: returns the current Date (inject a fixed one in tests)
@@ -47,6 +67,15 @@ export function createEngine(entries, { rng = Math.random, now = () => new Date(
 
   function pick(list) {
     return list[Math.min(Math.floor(rng() * list.length), list.length - 1)];
+  }
+
+   // Chooses a response index, never repeating the one used last time for this node.
+  function pickVariant(node, state) {
+    const count = node.responses.length;
+    if (count === 1) return 0;
+    let index = Math.min(Math.floor(rng() * count), count - 1);
+    if (index === state.variants?.[node.id]) index = (index + 1) % count;
+    return index;
   }
 
   function fill(text, state) {
@@ -74,129 +103,39 @@ export function createEngine(entries, { rng = Math.random, now = () => new Date(
     };
   }
 
-  // Priority first, then the longest matched keyword, then the number of keywords hit.
-  // Entries that tie completely are chosen between at random.
-  
-  // Finds several relevant topics in one message, ranked by priority and match quality.
+   // Finds up to `limit` relevant topics, ranked by priority, longest keyword, then hit count.
+  // If nothing matches exactly, a second pass forgives typos in longer keywords.
   function findBestNodes(text, limit = 3) {
-    const candidates = [];
+    const rank = (test) => {
+      const found = [];
+      for (const { node, matchers } of matchable) {
+        const hits = matchers.filter(test);
+        if (hits.length === 0) continue;
+        found.push({
+          node,
+          priority: node.priority ?? 0,
+          longest: Math.max(...hits.map((m) => m.length)),
+          count: hits.length
+        });
+      }
+      return found;
+    };
 
-    for (const { node, matchers } of matchable) {
-      const hits = matchers.filter((m) => m.regex.test(text));
-      if (hits.length === 0) continue;
-
-      candidates.push({
-        node,
-        priority: node.priority ?? 0,
-        longest: Math.max(...hits.map((m) => m.length)),
-        count: hits.length
-      });
-    }
+    let candidates = rank((m) => m.regex.test(text));
+    if (candidates.length === 0) candidates = rank((m) => m.fuzzy?.(text));
 
     candidates.sort((a, b) =>
-      b.priority - a.priority ||
-      b.longest - a.longest ||
-      b.count - a.count
+      b.priority - a.priority || b.longest - a.longest || b.count - a.count
     );
-
-    return candidates
-      .slice(0, limit)
-      .map((candidate) => candidate.node);
+    return candidates.slice(0, limit).map((c) => c.node);
   }
-
-
-
-  // Splits a message into smaller conversational parts so Tesla can
-  // recognise multiple questions or statements in one message.
-  function splitIntoClauses(text) {
-    return normalise(text)
-      .split(/[,;.!?]+|\b(?:and also|also)\b/)
-      .map((part) => part.trim())
-      .filter(Boolean);
-  }
-
-  // Recognises everyday conversation that may not exist in the JSON data.
- 
-  // Recognise everyday conversation beyond historical questions.
-  function getSocialResponse(text) {
-    if (
-      /\bhow are you\b|\bhow are you doing\b|\bhow is your day\b|\bhows your day\b|\bhow has your day been\b|\bare you well\b/.test(text)
-    ) {
-      return pick([
-        "I am quite well, thank you for asking. I have always found that an interesting problem or a new idea makes for a splendid day.",
-        "Very well, thank you! My mind is always occupied by electricity, invention and the possibilities of science.",
-        "I am in good spirits, my friend. It is a pleasure to have someone interested in conversation."
-      ]);
-    }
-
-    if (
-      /\bthank you\b|\bthanks\b|\bthx\b|\bthankyou\b/.test(text)
-    ) {
-      return pick([
-        "You are most welcome. It is always a pleasure to share ideas and knowledge.",
-        "Think nothing of it! Knowledge is most valuable when it is shared.",
-        "The pleasure is mine. I am delighted I could be of assistance."
-      ]);
-    }
-
-    if (
-      /\bnice to meet you\b|\bpleased to meet you\b|\bgood to meet you\b/.test(text)
-    ) {
-      return "The pleasure is mine. I am delighted to make your acquaintance.";
-    }
-
-    if (
-      /\bhow are things\b|\bhow is it going\b|\bhows it going\b|\bwhat is happening\b/.test(text)
-    ) {
-      return "Things are going quite well, thank you. There is always something new to think about!";
-    }
-
-    if (
-      /\bwhat are you doing\b|\bwhat have you been doing\b|\bwhat are you up to\b/.test(text)
-    ) {
-      return "I have been occupied with thoughts of science and invention, naturally. There is always another idea worth exploring.";
-    }
-
-    if (
-      /\byou are clever\b|\byou are smart\b|\byou are intelligent\b|\bwell done\b|\bgood job\b|\bbrilliant\b/.test(text)
-    ) {
-      return "You are very kind. I have always believed that curiosity and persistence are more valuable than cleverness alone.";
-    }
-
-    if (
-      /\bthat is interesting\b|\bthats interesting\b|\bfascinating\b|\binteresting\b|\bamazing\b|\bimpressive\b/.test(text)
-    ) {
-      return "I am glad you find it interesting! The world is full of remarkable things once one begins to investigate them.";
-    }
-
-    if (
-      /\bdo you have feelings\b|\bare you happy\b|\bare you sad\b/.test(text)
-    ) {
-      return "I can respond to the world with enthusiasm and curiosity, though I should be honest: I am a historical figure recreated for this conversation, not the living Nikola Tesla.";
-    }
-
-    if (
-      /\bdo you tell jokes\b|\btell me a joke\b|\bmake me laugh\b/.test(text)
-    ) {
-      return "Very well! Why did the scientist install a knocker on his laboratory door? Because he wanted to win the Nobel prize!";
-    }
-
-    if (
-      /\bsorry\b|\bmy apologies\b|\bexcuse me\b/.test(text)
-    ) {
-      return "There is no need to worry, my friend. Let us continue.";
-    }
-
-    return null;
-  }
-
 
 
   // Understand short follow-up questions using the previous conversation topic.
   function getContextualFollowUp(text, state) {
     const previousNode = nodes.get(state.lastNodeId);
 
-    if (!previousNode || previousNode.type === "system") {
+    if (!previousNode || ["system", "fallback", "greeting", "farewell"].includes(previousNode.type)) {
       return null;
     }
 
@@ -258,12 +197,13 @@ export function createEngine(entries, { rng = Math.random, now = () => new Date(
     let text;
 
     if (node.escalating) {
-      // Each repeat gets the next, firmer response; the last one ends the conversation.
       next.rudeStrikes = state.rudeStrikes + 1;
       text = node.responses[Math.min(next.rudeStrikes, node.responses.length) - 1];
       if (next.rudeStrikes >= node.responses.length) next.ended = true;
     } else {
-      text = pick(node.responses);
+      const index = pickVariant(node, state);
+      text = node.responses[index];
+      next.variants = { ...(state.variants ?? {}), [node.id]: index };
     }
     return build(node, text, next);
   }
@@ -274,185 +214,101 @@ export function createEngine(entries, { rng = Math.random, now = () => new Date(
   }
 
   
-  // Free-text input from the user.
-  // Supports multiple questions, statements and everyday conversation.
-  
-  // Free-text input from the user.
-  // Supports multiple questions, social conversation and contextual follow-ups.
-  
-  // Free-text input. Supports small talk and multiple topics in one message.
+    // Free-text input. Handles several topics, small talk, names, typos and short follow-ups.
   function respond(userText, state = createState()) {
-    const normalisedText = normalise(userText);
+    const text = normalise(userText);
 
     // Once Tesla has left, only a new conversation can reset him.
     if (state.ended) return endedReply(state);
 
-    // Apologies reset Tesla after the first or second rude strike.
+    // An apology after a rude strike resets Tesla's mood.
     const isApology =
-      /\b(sorry|apologise|apologize|my bad|forgive me|i apologise|i apologize)\b/.test(normalisedText);
-
+      /\b(sorry|apologise|apologize|my bad|forgive me|i apologise|i apologize)\b/.test(text);
     if (isApology && state.rudeStrikes > 0) {
-      const nextState = {
-        ...state,
-        lastNodeId: "apology",
-        rudeStrikes: 0,
-        ended: false
-      };
-
-      const apologyNode = {
-        id: "apology",
-        type: "response",
-        followUps: []
-      };
-
       return build(
-        apologyNode,
+        { id: "apology", type: "response", followUps: [] },
         "I appreciate your apology. Let us put that behind us and return to a more pleasant conversation.",
-        nextState
+        { ...state, lastNodeId: "apology", rudeStrikes: 0, ended: false }
       );
     }
 
-    let currentState = { ...state };
-    const replies = [];
-    const matchedNodes = findBestNodes(normalisedText, 3);
-
-    // Recognise a user's name and remember it during this conversation.
+    // Strip "my name is X" before topic matching so the word "name" does not
+    // also trigger the "Who are you?" topic.
     const nameMatch = NAME_PATTERN.exec(userText);
+    const topicText = nameMatch ? normalise(userText.replace(nameMatch[0], " ")) : text;
+    const matched = findBestNodes(topicText, 3);
+
+    // Rude input is handled alone so no other answer can bypass the strike system.
+    const rudeNode = matched.find((n) => n.escalating);
+    if (rudeNode) return replyFromNode(rudeNode, { ...state });
+
+    const social = SOCIAL_RESPONSES.filter((s) => s.pattern.test(text)).map((s) => s.reply);
+    const greetingMatched = matched.some((n) => n.id === "greeting");
+
+    // If the message has more than a greeting in it, answer with a short salutation
+    // instead of the full greeting node (avoids "Greetings! I am Tesla..." + a second intro).
+    const shortGreeting =
+      greetingMatched && (matched.length > 1 || Boolean(nameMatch) || social.length > 0);
+    const topicNodes = matched.filter((n) => !(shortGreeting && n.id === "greeting"));
+
+    let current = { ...state };
+    const replies = [];
+
+    if (shortGreeting) replies.push("Greetings!");
 
     if (nameMatch && nodes.has("user-name-given")) {
-      const name =
-        nameMatch[1][0].toUpperCase() +
-        nameMatch[1].slice(1).toLowerCase();
-
-      currentState.userName = name;
-
-      const nameResult = replyFromNode(
-        nodes.get("user-name-given"),
-        currentState
-      );
-
-      currentState = nameResult.state;
+      const name = nameMatch[1][0].toUpperCase() + nameMatch[1].slice(1).toLowerCase();
+      current.userName = name;
+      const nameResult = replyFromNode(nodes.get("user-name-given"), current);
+      current = nameResult.state;
       replies.push(nameResult.reply);
     }
 
-    // Small-talk responses for ordinary conversational questions.
-    const socialResponses = [
-      {
-        pattern: /\bhow are you\b|\bhow are things\b|\bhow have you been\b/,
-        reply: "I am very well, thank you for asking! I hope you are keeping well too."
-      },
-      {
-        pattern: /\bhow is your day\b|\bhows your day\b|\bhow has your day been\b/,
-        reply: "It has been an interesting day, filled with thoughts of electricity and invention! How is yours?"
-      },
-      {
-        pattern: /\bthank you\b|\bthanks\b|\bcheers\b/,
-        reply: "You are most welcome. It is a pleasure to be of assistance."
-      },
-      {
-        pattern: /\bnice to meet you\b|\bpleased to meet you\b/,
-        reply: "The pleasure is mine. I am always glad to meet someone curious about science and invention."
-      },
-      {
-        pattern: /\bwhat are you doing\b|\bwhat have you been doing\b/,
-        reply: "I have been occupied with thoughts of electricity, invention and the possibilities of science."
-      }
-    ];
+    replies.push(...social);
 
-    for (const social of socialResponses) {
-      if (social.pattern.test(normalisedText)) {
-        replies.push(social.reply);
-      }
-    }
-
-    // Use the existing greeting data if it matches. Otherwise, recognise
-    // everyday greetings that may not be covered by the data files.
-    const hasGreetingNode = matchedNodes.some(
-      (node) => node.id === "greeting"
-    );
-
-    const hasGreeting =
-      /\b(hello|hi|hey|greetings|good morning|good afternoon|good evening)\b/.test(normalisedText);
-
-    if (hasGreeting && !hasGreetingNode) {
-      replies.push("Hello! It is a pleasure to speak with you.");
-    }
-
-    // Remove a node already handled by the name recognition above.
-    const remainingNodes = matchedNodes.filter(
-      (node) => !(nameMatch && node.id === "user-name-given")
-    );
-
-    // If Tesla recognises an escalating rude response, handle that on its own.
-    // This prevents other answers from accidentally bypassing the strike system.
-    const rudeNode = remainingNodes.find((node) => node.escalating);
-
-    if (rudeNode) {
-      return replyFromNode(rudeNode, currentState);
-    }
-
-    // Generate a response for each recognised topic.
-    for (const node of remainingNodes) {
-      if (replies.length >= 3) break;
-
-      const result = replyFromNode(node, currentState);
-
-      currentState = result.state;
+    for (const node of topicNodes) {
+      if (replies.length >= MAX_PARTS) break;
+      const result = replyFromNode(node, current);
+      current = result.state;
       replies.push(result.reply);
-
-      // Stop if an interaction has ended the conversation.
-      if (currentState.ended) break;
+      if (current.ended) break;
     }
 
-    // If no topic or small-talk phrase was recognised, use the normal fallback.
+    // Nothing recognised: try a short follow-up ("tell me more", "why?") before the fallback.
     if (replies.length === 0) {
-      const fallback =
-        nodes.get("fallback") ?? FALLBACK_NODE;
-
-      return replyFromNode(fallback, currentState);
+      const contextual = getContextualFollowUp(text, current);
+      if (contextual) return contextual;
+      return replyFromNode(nodes.get("fallback") ?? FALLBACK_NODE, current);
     }
 
-    // Combine follow-up suggestions from all recognised topics without duplicates.
+    // Merge follow-up chips, skipping topics just answered and duplicates.
+    const answered = new Set(topicNodes.map((n) => n.id));
+    const seen = new Set();
     const followUps = [];
-    const seenFollowUps = new Set();
-
-    for (const node of remainingNodes) {
-      for (const followUp of followUpsFor(node)) {
-        if (!seenFollowUps.has(followUp.id)) {
-          seenFollowUps.add(followUp.id);
-          followUps.push(followUp);
+    for (const node of topicNodes) {
+      for (const f of followUpsFor(node)) {
+        if (!answered.has(f.id) && !seen.has(f.id)) {
+          seen.add(f.id);
+          followUps.push(f);
         }
       }
     }
+    // Small talk on its own still offers topics, so the user is never left stuck.
+    if (followUps.length === 0 && !current.ended) {
+      followUps.push(...followUpsFor(nodes.get("greeting") ?? FALLBACK_NODE));
+    }
 
-    // Use a source only when there is a single factual topic.
-    const factualNodes = remainingNodes.filter(
-      (node) => node.source
-    );
-
-    const source =
-      factualNodes.length === 1 && remainingNodes.length === 1
-        ? factualNodes[0].source
-        : null;
-
-    const combinedNode = {
-      id: remainingNodes.length > 0
-        ? remainingNodes[remainingNodes.length - 1].id
-        : "small-talk",
-      type: "response",
-      followUps: []
-    };
-
-    const combinedResult = build(
-      combinedNode,
+    const lastNode = topicNodes[topicNodes.length - 1];
+    const combined = build(
+      { id: lastNode?.id ?? "small-talk", type: "response", followUps: [] },
       replies.join(" "),
-      currentState
+      current
     );
 
     return {
-      ...combinedResult,
-      followUps: currentState.ended ? [] : followUps,
-      source
+      ...combined,
+      followUps: current.ended ? [] : followUps,
+      source: topicNodes.length === 1 ? topicNodes[0].source ?? null : null
     };
   }
 
