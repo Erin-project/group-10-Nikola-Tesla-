@@ -110,3 +110,32 @@ test("real data: common questions reach the expected entries", () => {
 test("real data: the age answer shows the current age, not a hardcoded one", () => {
   assert.match(real.respond("how old are you").reply, /170 years old/);
 });
+
+test("'my name is' does not also trigger the 'who are you' topic", () => {
+  const r = real.respond("my name is sarah");
+  assert.equal(r.state.userName, "Sarah");
+  assert.doesNotMatch(r.reply, /I am Nikola Tesla/);
+});
+
+test("several topics in one message are answered together", () => {
+  const r = real.respond("how old are you and what did you invent");
+  assert.match(r.reply, /86 years/);
+  assert.match(r.reply, /alternating-current/);
+});
+
+test("short follow-ups reuse the previous topic", () => {
+  const first = real.respond("how old are you");
+  const more = real.respond("tell me more", first.state);
+  assert.equal(more.nodeId, "age");
+  assert.match(more.reply, /86 years/);
+});
+
+test("typos still reach the right topic (second, fuzzy pass)", () => {
+  assert.equal(real.respond("tell me about westinghous").nodeId, "war-of-currents");
+});
+
+test("the same variant is not repeated back-to-back", () => {
+  const a = real.respond("how old are you");
+  const b = real.respond("how old are you", a.state);
+  assert.notEqual(a.reply, b.reply);
+});
