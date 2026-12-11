@@ -93,11 +93,16 @@ function saveUsers(users) {
 }
 
 function validatePassword(password) {
+  // Password must be at least 6 characters long, include at least 1 number, and include at least 1 special character.
+  const specialChar = /[!@#$%^&*(),.?":{}|<>]/;
   if (typeof password !== "string" || password.length < 6) {
     return "Password must be at least 6 characters long.";
   }
   if (!/\d/.test(password)) {
     return "Password must include at least 1 number.";
+  }
+  if (!specialChar.test(password)) {
+    return "Password must include at least 1 special character.";
   }
   return null;
 }
@@ -253,6 +258,28 @@ function ensureGuestChat() {
   return { state: guestState, messages: guestMessages };
 }
 
+function disclaimerText() {
+  return React.createElement("p", {
+    style: {
+      display: "flex",
+      justifyContent: "center",
+      alignItems: "center",
+      minWidth: 0,
+      height: "22px",
+      margin: "0",
+      padding: "22px",
+      fontSize: "15px",
+      fontFamily: "sans-serif",
+      color: "#ffffff",
+      backgroundColor: "rgba(10, 28, 58, 0.65)",
+      border: "2px solid #29b6f6",
+      borderRadius: "20px"
+    }
+  },
+  "Disclaimer: This is a fictional representation of Nikola Tesla and may not reflect his actual views or personality."
+  );
+}
+
 function TextBoxPage() {
   return React.createElement(
     "div",
@@ -392,6 +419,7 @@ function TextBoxPage() {
           paddingRight: "6px"
         }
       }),
+      React.createElement(disclaimerText),
       React.createElement(
         "form",
         {
@@ -443,8 +471,9 @@ function TextBoxPage() {
             }
           },
           "➤"
-        )
-      )
+        ),
+        
+      ),
     ),
     React.createElement("script", {
       dangerouslySetInnerHTML: {
@@ -954,6 +983,10 @@ app.get("/", (req, res) => {
 
 app.get("/chat", (req, res) => {
   res.send(renderPage(TextBoxPage, "Nikola Tesla - Interactive Conversation"));
+});
+
+app.get("/disclaimer", (req, res) => {
+  res.send(renderPage(disclaimerText, "Disclaimer - Nikola Tesla"));
 });
 
 app.get("/login", (req, res) => {
