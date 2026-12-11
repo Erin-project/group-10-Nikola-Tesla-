@@ -10,7 +10,7 @@
       "I was raised in a village called Smiljan, formerly a part of the Autrian Empire- now called Croatia. I was born to a relious family with my father being an orthadox priest who wanted me to follow in his footsteps, however despite his wishes I studied engineering."
     ],
     "source": { "title": "Britannica: Nikola Tesla", "url": "https://www.britannica.com/biography/Nikola-Tesla" },
-    "followUps": ["america", "inventions"]
+    "followUps": ["america", "age"]
   },
   {
     "id": "america",
@@ -36,6 +36,6 @@
       "I don't have much information on my siblings aside from my eldest and only brother dying in my early childhood however regarding my parents, my mother, Đuka, was uneducated- yet highly intelligent, whilst my father was a priest and lived his 60's."
     ],
     "source": { "title": "Britannica: Nikola Tesla", "url": "https://www.britannica.com/biography/Nikola-Tesla" },
-    "followUps": ["america", "early-life"]
+    "followUps": ["career-advice", "early-life"]
   }
 ]
