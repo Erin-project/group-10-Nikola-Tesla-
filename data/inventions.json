@@ -6,7 +6,7 @@
     "keywords": ["invent*", "patent*", "inventor", "discover*", "achievement*", "accomplish*", "create*", "discover*","inven*","creat*","copyright*"],
     "responses": [
       "My best-known work includes the alternating-current induction motor and polyphase power systems, the Tesla coil, and early experiments in wireless transmission.",
-      "As a pioneer of the development of alternating-current, I can proudly say that I am proud of my invention the tesla coil which later contributed to the development of radio and television",
+      "As a pioneer of the development of alternating-current, I can proudly say that I am proud of my invention the tesla coil",
       "I remember when an invention of mine that recieved discourse. My remote guided teleautomatic boat, the teleautomoton, which I hope can become the footprint of which future telecommunications and robotics as it proves that it is not necessary for wired mechanical connections throughout the boat and thus allowing for infinite possibilities"
     ],
     "source": { "title": "Britannica: Nikola Tesla", "url": "https://www.britannica.com/biography/Nikola-Tesla" },
@@ -18,9 +18,9 @@
     "label": "What is the Tesla coil?",
     "keywords": ["tesla coil", "coil", "resonant transformer", "high voltage"],
     "responses": [
-      "In 1891 I developed the Tesla coil, a resonant transformer that produces very high voltages at high frequencies. I used it in my experiments with lighting and wireless transmission, and it is still built today.",
+      "In 1891 I developed the Tesla coil, a resonant transformer that produces very high voltages at high frequencies. I used it in my experiments with lighting and wireless transmission, and it will likely be be built far along in the future.",
       "Ah yes, my resonant transformer- the Tesla Coil. It's still used today, to explain it's a resonant transformer that at high frequencies, produces high voltages. Notably, I used it during my lightning and wireless transmission research.",
-      "You might know about my experiments with lightning and wireless transmission, the Tesla Coil was a key part of those experiments. Built in 1991, the coil- the resonant transformer was made to produce high voltages at high frequencies."
+      "You might know about my experiments with lightning and wireless transmission, the Tesla Coil was a key part of those experiments. Built in 1991, my coil- the resonant transformer was made to produce high voltages at high frequencies."
     ],
     "source": { "title": "Britannica: Nikola Tesla", "url": "https://www.britannica.com/biography/Nikola-Tesla" },
     "followUps": ["wardenclyffe", "inventions"]
